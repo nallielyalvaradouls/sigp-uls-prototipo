@@ -62,12 +62,12 @@ st.markdown(
             margin: 12px 0;
             font-weight: 500;
         }
-        .tarjeta-grafico {
+        .panel-sintesis {
             background-color: #ffffff;
             border: 1px solid #e2e8f0;
             border-radius: 10px;
             padding: 14px 18px;
-            margin-bottom: 12px;
+            margin: 10px 0 16px 0;
         }
         div[data-testid="stMetric"] {
             background-color: #ffffff;
@@ -482,33 +482,37 @@ if menu == "Panel RR.HH.":
             unsafe_allow_html=True,
         )
 
-    st.subheader("Visualización de Cobertura y Aprobación por Campus")
-    for _, u in unidades_df.iterrows():
-        if campus_rrhh != "Todos los campus" and u["campus"] != campus_rrhh:
-            continue
-        u_id = u["id_unidad"]
-        c_u = c_r[c_r["id_unidad"] == u_id]
-        conv_u = int(c_u["convocados"].sum())
-        asis_u = int(c_u["asistentes"].sum())
-        eval_u = int(c_u["evaluados"].sum())
-        aprob_u = int(c_u["aprobados"].sum())
-        cob_u = (asis_u / conv_u * 100) if conv_u > 0 else 0.0
-        apr_u = (aprob_u / eval_u * 100) if eval_u > 0 else 0.0
-
-        st.markdown(f"<div class='tarjeta-grafico'><strong>{u_id} · {u['campus']}</strong></div>", unsafe_allow_html=True)
-        gc1, gc2 = st.columns(2)
-        with gc1:
-            st.caption(f"Cobertura de capacitación: {cob_u:.1f}% ({asis_u}/{conv_u})")
-            st.progress(min(max(cob_u / 100.0, 0.0), 1.0))
-        with gc2:
-            st.caption(f"Aprobación efectiva: {apr_u:.1f}% ({aprob_u}/{eval_u})")
-            st.progress(min(max(apr_u / 100.0, 0.0), 1.0))
+    st.subheader("Síntesis Gráfica por Campus")
+    unidades_visibles = [
+        u for _, u in unidades_df.iterrows()
+        if campus_rrhh == "Todos los campus" or u["campus"] == campus_rrhh
+    ]
+    if unidades_visibles:
+        st.markdown("<div class='panel-sintesis'>", unsafe_allow_html=True)
+        col_g1, col_g2 = st.columns(2)
+        with col_g1:
+            st.markdown("**Cobertura de capacitación**")
+            for u in unidades_visibles:
+                c_u = c_r[c_r["id_unidad"] == u["id_unidad"]]
+                conv_u = int(c_u["convocados"].sum())
+                asis_u = int(c_u["asistentes"].sum())
+                cob_u = (asis_u / conv_u * 100) if conv_u > 0 else 0.0
+                st.caption(f"{u['id_unidad']} · {cob_u:.1f}% ({asis_u}/{conv_u})")
+                st.progress(min(max(cob_u / 100.0, 0.0), 1.0))
+        with col_g2:
+            st.markdown("**Aprobación de evaluación**")
+            for u in unidades_visibles:
+                c_u = c_r[c_r["id_unidad"] == u["id_unidad"]]
+                eval_u = int(c_u["evaluados"].sum())
+                aprob_u = int(c_u["aprobados"].sum())
+                apr_u = (aprob_u / eval_u * 100) if eval_u > 0 else 0.0
+                st.caption(f"{u['id_unidad']} · {apr_u:.1f}% ({aprob_u}/{eval_u})")
+                st.progress(min(max(apr_u / 100.0, 0.0), 1.0))
+        st.markdown("</div>", unsafe_allow_html=True)
 
     st.subheader("Resumen por Campus y Unidad")
     resumen_filas = []
-    for _, u in unidades_df.iterrows():
-        if campus_rrhh != "Todos los campus" and u["campus"] != campus_rrhh:
-            continue
+    for u in unidades_visibles:
         u_id = u["id_unidad"]
         c_u = c_r[c_r["id_unidad"] == u_id]
         m_u = m_r[m_r["id_unidad"] == u_id]
@@ -656,13 +660,15 @@ elif menu == "Tablero y Alertas":
     st.dataframe(a_filt, use_container_width=True, hide_index=True)
 
     if not m_filt.empty:
-        st.subheader("Avance de Cierre de Medidas Correctivas por Unidad")
+        st.subheader("Cierre de Medidas Correctivas por Unidad")
+        st.markdown("<div class='panel-sintesis'>", unsafe_allow_html=True)
         for uid_g, grp in m_filt.groupby("id_unidad"):
             tot_g = len(grp)
             cer_g = len(grp[grp["estado"] == "Cerrada"])
             pct_g = (cer_g / tot_g * 100) if tot_g > 0 else 0.0
-            st.caption(f"{uid_g}: {cer_g} cerradas de {tot_g} medidas ({pct_g:.0f}%)")
+            st.caption(f"{uid_g} · {cer_g}/{tot_g} cerradas ({pct_g:.0f}%)")
             st.progress(min(max(pct_g / 100.0, 0.0), 1.0))
+        st.markdown("</div>", unsafe_allow_html=True)
 
     if not puede_editar:
         boton_descarga_csv(a_filt, "⬇️ Descargar reporte de alertas (CSV)", "reporte_alertas.csv", "dl_tab_alertas")
