@@ -19,15 +19,29 @@ st.markdown(
         }
         [data-testid="stSidebar"] {
             background: linear-gradient(180deg, #0c2340 0%, #163a63 60%, #0284c7 100%);
-            color: #ffffff;
         }
-        [data-testid="stSidebar"] * {
-            color: #f8fafc;
+        [data-testid="stSidebar"] .stMarkdown,
+        [data-testid="stSidebar"] .stMarkdown p,
+        [data-testid="stSidebar"] .stMarkdown h1,
+        [data-testid="stSidebar"] .stMarkdown h2,
+        [data-testid="stSidebar"] .stMarkdown h3,
+        [data-testid="stSidebar"] label,
+        [data-testid="stSidebar"] [data-testid="stCaptionContainer"] {
+            color: #f8fafc !important;
         }
         [data-testid="stSidebar"] .stAlert {
-            background-color: rgba(224, 242, 254, 0.16);
-            border: 1px solid rgba(186, 230, 253, 0.4);
-            color: #ffffff;
+            background-color: #f0f9ff !important;
+            border: 1px solid #7dd3fc !important;
+            border-radius: 10px !important;
+        }
+        [data-testid="stSidebar"] .stAlert,
+        [data-testid="stSidebar"] .stAlert *,
+        .stAlert,
+        .stAlert * {
+            color: #0c2340 !important;
+        }
+        [data-testid="stSidebar"] .stRadio div[role="radiogroup"] label {
+            color: #f8fafc !important;
         }
         .barra-superior-usuario {
             display: flex;
@@ -142,12 +156,24 @@ st.markdown(
         .stButton > button[kind="primary"], .stFormSubmitButton > button[kind="primary"] {
             background: linear-gradient(90deg, #0c2340 0%, #0284c7 100%);
             border: none;
-            color: #ffffff;
+            color: #ffffff !important;
             font-weight: 600;
         }
         .stButton > button[kind="primary"]:hover, .stFormSubmitButton > button[kind="primary"]:hover {
             background: linear-gradient(90deg, #08182c 0%, #0369a1 100%);
-            color: #ffffff;
+            color: #ffffff !important;
+        }
+        .st-key-btn_cerrar_sesion_sidebar button,
+        .st-key-btn_salir_esquina button {
+            background: linear-gradient(90deg, #b91c1c 0%, #dc2626 100%) !important;
+            border: 1px solid #fca5a5 !important;
+            color: #ffffff !important;
+            font-weight: 600 !important;
+        }
+        .st-key-btn_cerrar_sesion_sidebar button:hover,
+        .st-key-btn_salir_esquina button:hover {
+            background: linear-gradient(90deg, #991b1b 0%, #b91c1c 100%) !important;
+            color: #ffffff !important;
         }
     </style>
     """,
@@ -431,9 +457,6 @@ USUARIOS_PRUEBA = {
 if "sesion" not in st.session_state:
     st.session_state.sesion = None
 
-# ==============================================================================
-# PANTALLA DE INICIO DE SESIÓN DIRECTA EN EL ÁREA PRINCIPAL
-# ==============================================================================
 if st.session_state.sesion is None:
     with st.sidebar:
         mostrar_logo_uls(ancho=76, centrado=False)
@@ -494,9 +517,6 @@ if st.session_state.sesion is None:
             st.caption("Datos sintéticos y anonimizados para fines académicos.")
     st.stop()
 
-# ==============================================================================
-# SESIÓN ACTIVA: BARRA LATERAL + ENCABEZADO DE USUARIO EN ESQUINA SUPERIOR
-# ==============================================================================
 s = st.session_state.sesion
 rol_actual = s["rol"]
 usuario_actual = s["correo"]
@@ -519,11 +539,10 @@ with st.sidebar:
     menu = st.radio("Módulos", opciones_menu, index=indice_defecto)
 
     st.divider()
-    if st.button("Cerrar sesión", use_container_width=True):
+    if st.button("Cerrar sesión", key="btn_cerrar_sesion_sidebar", use_container_width=True):
         st.session_state.sesion = None
         st.rerun()
 
-# Esquina superior con usuario activo, rol y acceso rápido a cerrar sesión
 col_esquina_izq, col_esquina_der = st.columns([3.5, 1.5])
 with col_esquina_izq:
     st.markdown(
@@ -555,9 +574,6 @@ audit_df = pd.read_sql("SELECT * FROM log_auditoria ORDER BY id_log DESC", conn)
 
 hoy_str = date.today().strftime("%Y-%m-%d")
 
-# ==============================================================================
-# MÓDULO 1: PANEL RR.HH.
-# ==============================================================================
 if menu == "Panel RR.HH.":
     st.markdown(
         """
@@ -692,9 +708,6 @@ if menu == "Panel RR.HH.":
     else:
         st.info("No hay alertas registradas para este filtro.")
 
-# ==============================================================================
-# MÓDULO 2: TABLERO Y ALERTAS
-# ==============================================================================
 elif menu == "Tablero y Alertas":
     st.markdown(
         """
@@ -802,9 +815,6 @@ elif menu == "Tablero y Alertas":
         if not puede_editar:
             boton_descarga_csv(c_filt, "⬇️ Descargar capacitaciones filtradas (CSV)", "capacitaciones_filtradas.csv", "dl_tab_cap")
 
-# ==============================================================================
-# MÓDULO 3: MEDIDAS CORRECTIVAS
-# ==============================================================================
 elif menu == "Medidas Correctivas":
     st.markdown(
         """
@@ -936,9 +946,6 @@ elif menu == "Medidas Correctivas":
                 )
                 st.success(f"Estado de {cod_sel} actualizado a '{nuevo_estado}'.")
 
-# ==============================================================================
-# MÓDULO 4: CAPACITACIONES
-# ==============================================================================
 elif menu == "Capacitaciones":
     st.markdown(
         """
@@ -1021,9 +1028,6 @@ elif menu == "Capacitaciones":
     if not puede_editar:
         boton_descarga_csv(cap_actual, "⬇️ Descargar tabla de capacitaciones (CSV)", "capacitaciones.csv", "dl_cap_solo_lectura")
 
-# ==============================================================================
-# MÓDULO 5: AUDITORÍA Y TRAZABILIDAD
-# ==============================================================================
 elif menu == "Auditoría y Trazabilidad":
     st.markdown(
         """
