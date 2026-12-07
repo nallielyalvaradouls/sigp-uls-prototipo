@@ -9,28 +9,90 @@ st.set_page_config(
     layout="wide",
 )
 
+LOGO_ULS_URL = "https://commons.wikimedia.org/wiki/Special:FilePath/Nuevo%20logo%20de%20la%20ULS.png"
+
 st.markdown(
     """
     <style>
-        .main {
-            background-color: #f8fafc;
+        .stApp {
+            background: linear-gradient(180deg, #e0f2fe 0%, #f0f9ff 38%, #f8fafc 100%);
+        }
+        [data-testid="stSidebar"] {
+            background: linear-gradient(180deg, #0c2340 0%, #163a63 60%, #0284c7 100%);
+            color: #ffffff;
+        }
+        [data-testid="stSidebar"] * {
+            color: #f8fafc;
+        }
+        [data-testid="stSidebar"] .stAlert {
+            background-color: rgba(224, 242, 254, 0.16);
+            border: 1px solid rgba(186, 230, 253, 0.4);
+            color: #ffffff;
+        }
+        .barra-superior-usuario {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: linear-gradient(90deg, #0c2340 0%, #0369a1 65%, #0284c7 100%);
+            color: #ffffff;
+            padding: 10px 18px;
+            border-radius: 12px;
+            margin-bottom: 14px;
+            box-shadow: 0 4px 12px rgba(2, 132, 199, 0.18);
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .marca-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: 600;
+            font-size: 0.95rem;
+            letter-spacing: 0.2px;
+        }
+        .badge-celeste {
+            background-color: rgba(224, 242, 254, 0.2);
+            border: 1px solid rgba(186, 230, 253, 0.55);
+            color: #e0f2fe;
+            padding: 5px 12px;
+            border-radius: 999px;
+            font-size: 0.84rem;
+            font-weight: 500;
         }
         .bloque-titulo {
-            background-color: #ffffff;
-            border-left: 5px solid #1e3a8a;
-            padding: 16px 20px;
-            border-radius: 8px;
+            background: linear-gradient(135deg, #ffffff 0%, #f0f9ff 100%);
+            border: 1px solid #bae6fd;
+            border-left: 6px solid #0284c7;
+            padding: 16px 22px;
+            border-radius: 12px;
             margin-bottom: 18px;
-            box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+            box-shadow: 0 2px 8px rgba(3, 105, 161, 0.08);
         }
-        .bloque-titulo h1, .bloque-titulo h2 {
-            color: #0f172a;
+        .bloque-titulo h2 {
+            color: #0c2340;
             margin: 0 0 4px 0;
         }
         .bloque-titulo p {
-            color: #475569;
+            color: #0369a1;
             margin: 0;
             font-size: 0.95rem;
+        }
+        .login-card-header {
+            background: linear-gradient(135deg, #0c2340 0%, #0284c7 100%);
+            color: #ffffff;
+            padding: 18px 22px;
+            border-radius: 14px 14px 0 0;
+            text-align: center;
+        }
+        .login-card-header h2 {
+            color: #ffffff;
+            margin: 6px 0 2px 0;
+            font-size: 1.35rem;
+        }
+        .login-card-header p {
+            color: #bae6fd;
+            margin: 0;
+            font-size: 0.9rem;
         }
         .alerta-critica {
             background-color: #fef2f2;
@@ -38,7 +100,7 @@ st.markdown(
             border-left: 5px solid #dc2626;
             color: #7f1d1d;
             padding: 14px 18px;
-            border-radius: 8px;
+            border-radius: 10px;
             margin: 12px 0;
             font-weight: 500;
         }
@@ -48,34 +110,44 @@ st.markdown(
             border-left: 5px solid #d97706;
             color: #78350f;
             padding: 12px 16px;
-            border-radius: 8px;
+            border-radius: 10px;
             margin: 10px 0;
             font-weight: 500;
         }
         .estado-ok {
-            background-color: #f0fdf4;
-            border: 1px solid #86efac;
-            border-left: 5px solid #16a34a;
-            color: #14532d;
+            background-color: #ecfeff;
+            border: 1px solid #67e8f9;
+            border-left: 5px solid #0284c7;
+            color: #0c4a6e;
             padding: 14px 18px;
-            border-radius: 8px;
+            border-radius: 10px;
             margin: 12px 0;
             font-weight: 500;
         }
         div[data-testid="stMetric"] {
-            background-color: #ffffff;
-            border: 1px solid #e2e8f0;
-            border-radius: 10px;
+            background: linear-gradient(180deg, #ffffff 0%, #f0f9ff 100%);
+            border: 1px solid #bae6fd;
+            border-top: 4px solid #0284c7;
+            border-radius: 12px;
             padding: 14px 16px;
-            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+            box-shadow: 0 2px 6px rgba(2, 132, 199, 0.08);
         }
-        @media (max-width: 768px) {
-            .bloque-titulo {
-                padding: 12px 14px;
-            }
-            .bloque-titulo h2 {
-                font-size: 1.25rem;
-            }
+        div[data-testid="stMetric"] label {
+            color: #0369a1 !important;
+            font-weight: 600 !important;
+        }
+        div[data-testid="stMetric"] [data-testid="stMetricValue"] {
+            color: #0c2340 !important;
+        }
+        .stButton > button[kind="primary"], .stFormSubmitButton > button[kind="primary"] {
+            background: linear-gradient(90deg, #0c2340 0%, #0284c7 100%);
+            border: none;
+            color: #ffffff;
+            font-weight: 600;
+        }
+        .stButton > button[kind="primary"]:hover, .stFormSubmitButton > button[kind="primary"]:hover {
+            background: linear-gradient(90deg, #08182c 0%, #0369a1 100%);
+            color: #ffffff;
         }
     </style>
     """,
@@ -83,6 +155,26 @@ st.markdown(
 )
 
 DB_PATH = "sigp_uls.db"
+
+
+def mostrar_logo_uls(ancho=86, centrado=False):
+    col_izq, col_cen, col_der = st.columns([1, 1, 1]) if centrado else (st.container(), None, None)
+    destino = col_cen if centrado else col_izq
+    with destino:
+        try:
+            st.image(LOGO_ULS_URL, width=ancho)
+        except Exception:
+            st.markdown(
+                """
+                <div style="display:inline-flex;align-items:center;justify-content:center;
+                            width:68px;height:68px;border-radius:16px;
+                            background:#0c2340;border:2px solid #7dd3fc;
+                            color:#e0f2fe;font-weight:700;font-size:1.1rem;">
+                    ULS
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
 
 
 def get_conn():
@@ -111,9 +203,9 @@ def registrar_auditoria(conn, usuario, rol, subsistema, accion, detalle):
 
 def etiqueta_semaforo(valor):
     if valor >= 80:
-        return "🟢 Óptimo (>= 80%)"
+        return "🔵 Óptimo (>= 80%)"
     elif valor >= 60:
-        return "🟡 Atención (60%–79%)"
+        return "🩵 Atención (60%–79%)"
     return "🔴 Crítico (< 60%)"
 
 
@@ -339,48 +431,120 @@ USUARIOS_PRUEBA = {
 if "sesion" not in st.session_state:
     st.session_state.sesion = None
 
-with st.sidebar:
-    st.markdown("### 🛡️ SIGP · ULS")
-    st.caption("Gestión Preventiva · Datos anonimizados")
+# ==============================================================================
+# PANTALLA DE INICIO DE SESIÓN DIRECTA EN EL ÁREA PRINCIPAL
+# ==============================================================================
+if st.session_state.sesion is None:
+    with st.sidebar:
+        mostrar_logo_uls(ancho=76, centrado=False)
+        st.markdown("### Universidad de La Serena")
+        st.caption("SIGP · Gestión Preventiva")
+        st.info("Inicie sesión en el panel central para acceder a los módulos del sistema.")
 
-    if st.session_state.sesion is None:
-        st.subheader("Acceso al sistema")
-        with st.form("form_login"):
-            correo = st.text_input("Correo institucional (prueba)", value="rrhh@uls.cl")
-            clave = st.text_input("Contraseña", type="password", value="rrhh123")
-            entrar = st.form_submit_button("Ingresar", type="primary", use_container_width=True)
-        if entrar:
-            user = USUARIOS_PRUEBA.get(correo.strip().lower())
-            if user and user["clave"] == clave:
-                st.session_state.sesion = {"correo": correo.strip().lower(), **user}
-                conn = get_conn()
-                registrar_auditoria(conn, correo.strip().lower(), user["rol"], "S3*", "LOGIN_EXITOSO", "Inicio de sesión")
-                conn.close()
-            else:
-                st.error("Credenciales inválidas. Revise los usuarios de prueba.")
-        st.info(
-            "Cuentas de prueba:\n"
-            "- **RR.HH. (Solo descarga):** `rrhh@uls.cl` / `rrhh123`\n"
-            "- **Prevención (Edición):** `prevencion@uls.cl` / `admin123`\n"
-            "- **Jefatura S1 (Edición):** `jefatura@uls.cl` / `jefatura123`"
+    _, col_centro, _ = st.columns([1, 1.35, 1])
+    with col_centro:
+        st.markdown(
+            """
+            <div class="login-card-header">
+                <div style="font-size:0.8rem;letter-spacing:1px;text-transform:uppercase;color:#bae6fd;">
+                    Universidad de La Serena
+                </div>
+                <h2>SIGP · Prevención de Riesgos</h2>
+                <p>Acceso al Sistema de Información para la Gestión Preventiva</p>
+            </div>
+            """,
+            unsafe_allow_html=True,
         )
-        st.stop()
-    else:
-        s = st.session_state.sesion
-        st.success(f"**{s['nombre']}**\n\n`{s['rol']}`")
-        if st.button("Cerrar sesión", use_container_width=True):
-            st.session_state.sesion = None
-        st.divider()
+        with st.container(border=True):
+            mostrar_logo_uls(ancho=88, centrado=True)
 
-        opciones_menu = [
-            "Panel RR.HH.",
-            "Tablero y Alertas",
-            "Medidas Correctivas",
-            "Capacitaciones",
-            "Auditoría y Trazabilidad",
-        ]
-        indice_defecto = 0 if "RR.HH." in s["rol"] else 1
-        menu = st.radio("Módulos", opciones_menu, index=indice_defecto)
+            perfil_rapido = st.selectbox(
+                "Autocompletar cuenta de prueba",
+                [
+                    "Encargada RR.HH. (rrhh@uls.cl)",
+                    "Encargada Prevención (prevencion@uls.cl)",
+                    "Jefatura Unidad S1 (jefatura@uls.cl)",
+                ],
+            )
+            correo_def = (
+                "rrhh@uls.cl"
+                if "RR.HH." in perfil_rapido
+                else "prevencion@uls.cl"
+                if "Prevención" in perfil_rapido
+                else "jefatura@uls.cl"
+            )
+            clave_def = USUARIOS_PRUEBA[correo_def]["clave"]
+
+            with st.form("form_login_principal"):
+                correo = st.text_input("Correo institucional", value=correo_def)
+                clave = st.text_input("Contraseña", type="password", value=clave_def)
+                entrar = st.form_submit_button("Iniciar sesión", type="primary", use_container_width=True)
+
+            if entrar:
+                user = USUARIOS_PRUEBA.get(correo.strip().lower())
+                if user and user["clave"] == clave:
+                    st.session_state.sesion = {"correo": correo.strip().lower(), **user}
+                    conn = get_conn()
+                    registrar_auditoria(conn, correo.strip().lower(), user["rol"], "S3*", "LOGIN_EXITOSO", "Inicio de sesión")
+                    conn.close()
+                    st.rerun()
+                else:
+                    st.error("Credenciales inválidas. Revise los datos ingresados.")
+
+            st.caption("Datos sintéticos y anonimizados para fines académicos.")
+    st.stop()
+
+# ==============================================================================
+# SESIÓN ACTIVA: BARRA LATERAL + ENCABEZADO DE USUARIO EN ESQUINA SUPERIOR
+# ==============================================================================
+s = st.session_state.sesion
+rol_actual = s["rol"]
+usuario_actual = s["correo"]
+puede_editar = "RR.HH." not in rol_actual
+
+with st.sidebar:
+    mostrar_logo_uls(ancho=76, centrado=False)
+    st.markdown("### Universidad de La Serena")
+    st.caption("SIGP · Datos anonimizados")
+    st.divider()
+
+    opciones_menu = [
+        "Panel RR.HH.",
+        "Tablero y Alertas",
+        "Medidas Correctivas",
+        "Capacitaciones",
+        "Auditoría y Trazabilidad",
+    ]
+    indice_defecto = 0 if "RR.HH." in rol_actual else 1
+    menu = st.radio("Módulos", opciones_menu, index=indice_defecto)
+
+    st.divider()
+    if st.button("Cerrar sesión", use_container_width=True):
+        st.session_state.sesion = None
+        st.rerun()
+
+# Esquina superior con usuario activo, rol y acceso rápido a cerrar sesión
+col_esquina_izq, col_esquina_der = st.columns([3.5, 1.5])
+with col_esquina_izq:
+    st.markdown(
+        f"""
+        <div class="barra-superior-usuario">
+            <div class="marca-header">
+                <span>🛡️ SIGP · ULS</span>
+                <span class="badge-celeste">Gestión Preventiva</span>
+            </div>
+            <div class="badge-celeste">
+                👤 {s['nombre']} · {rol_actual}
+            </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+with col_esquina_der:
+    st.caption(f"Sesión activa: `{usuario_actual}`")
+    if st.button("Salir", key="btn_salir_esquina", use_container_width=True):
+        st.session_state.sesion = None
+        st.rerun()
 
 conn = get_conn()
 unidades_df = pd.read_sql("SELECT * FROM unidades_s1", conn)
@@ -388,10 +552,6 @@ medidas_df = pd.read_sql("SELECT * FROM medidas_correctivas", conn)
 cap_df = pd.read_sql("SELECT * FROM capacitaciones", conn)
 alertas_df = pd.read_sql("SELECT * FROM alertas_algedonicas ORDER BY id_alerta DESC", conn)
 audit_df = pd.read_sql("SELECT * FROM log_auditoria ORDER BY id_log DESC", conn)
-
-rol_actual = st.session_state.sesion["rol"]
-usuario_actual = st.session_state.sesion["correo"]
-puede_editar = "RR.HH." not in rol_actual
 
 hoy_str = date.today().strftime("%Y-%m-%d")
 
@@ -588,7 +748,7 @@ elif menu == "Tablero y Alertas":
 
     vencidas_filt = len(m_filt[(m_filt["estado"] != "Cerrada") & (m_filt["fecha_limite"] < hoy_str)])
 
-    st.caption("Umbrales: 🟢 Óptimo >= 80% | 🟡 Atención 60%–79% | 🔴 Crítico < 60%")
+    st.caption("Umbrales: 🔵 Óptimo >= 80% | 🩵 Atención 60%–79% | 🔴 Crítico < 60%")
 
     k1, k2, k3, k4 = st.columns(4)
     k1.metric("Cumplimiento Actividades", f"{kpi_cumpl:.1f}%", f"{ejec}/{prog} ejecutadas")
