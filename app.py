@@ -18,22 +18,19 @@ st.markdown(
         @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
 
         html, body, [class*="css"] {
-            font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+            font-family: 'Plus+Jakarta+Sans', -apple-system, BlinkMacSystemFont, sans-serif;
         }
 
-        /* Fondo general suave y limpio */
         .stApp {
             background: linear-gradient(180deg, #eef6fc 0%, #f8fafc 45%, #f1f5f9 100%);
         }
 
-        /* Reducir espacio superior excesivo de Streamlit */
         .block-container {
             padding-top: 1.4rem !important;
             padding-bottom: 2.5rem !important;
             max-width: 1280px;
         }
 
-        /* Barra lateral institucional azul marino ULS */
         [data-testid="stSidebar"] {
             background: linear-gradient(180deg, #091d36 0%, #0f2e54 55%, #154378 100%);
             border-right: 1px solid rgba(255, 255, 255, 0.08);
@@ -48,7 +45,6 @@ st.markdown(
             color: #f1f5f9 !important;
         }
 
-        /* Menú de navegación en barra lateral tipo píldoras */
         [data-testid="stSidebar"] .stRadio div[role="radiogroup"] {
             gap: 6px;
         }
@@ -66,7 +62,6 @@ st.markdown(
             border-color: rgba(125, 211, 252, 0.45);
         }
 
-        /* Alertas y cajas informativas con alto contraste garantizado */
         [data-testid="stSidebar"] .stAlert,
         .stAlert {
             background-color: #ffffff !important;
@@ -80,7 +75,6 @@ st.markdown(
             color: #0f172a !important;
         }
 
-        /* Barra superior de identidad y usuario activo */
         .topbar-uls {
             display: flex;
             justify-content: space-between;
@@ -142,7 +136,6 @@ st.markdown(
             font-weight: 700;
         }
 
-        /* Cabecera de módulo */
         .module-hero {
             background: #ffffff;
             border: 1px solid #dbeafe;
@@ -176,7 +169,6 @@ st.markdown(
             font-size: 0.93rem;
         }
 
-        /* Tarjetas KPI personalizadas */
         .kpi-card {
             background: #ffffff;
             border: 1px solid #e2e8f0;
@@ -215,7 +207,6 @@ st.markdown(
             font-weight: 500;
         }
 
-        /* Banners de estado y alerta */
         .banner-critico {
             background: linear-gradient(90deg, #fef2f2 0%, #fff1f2 100%);
             border: 1px solid #fecaca;
@@ -248,7 +239,6 @@ st.markdown(
             font-size: 0.92rem;
         }
 
-        /* Tarjeta de login */
         .login-banner {
             background: linear-gradient(135deg, #091d36 0%, #0f3460 55%, #0284c7 100%);
             color: #ffffff;
@@ -277,7 +267,6 @@ st.markdown(
             font-size: 0.9rem;
         }
 
-        /* Botones primarios y de cierre de sesión */
         .stButton > button[kind="primary"],
         .stFormSubmitButton > button[kind="primary"] {
             background: linear-gradient(90deg, #091d36 0%, #0284c7 100%) !important;
@@ -308,7 +297,6 @@ st.markdown(
             color: #ffffff !important;
         }
 
-        /* Botones secundarios y de descarga */
         .stDownloadButton > button {
             background-color: #ffffff !important;
             border: 1px solid #0284c7 !important;
@@ -321,7 +309,6 @@ st.markdown(
             color: #091d36 !important;
         }
 
-        /* Tablas más limpias */
         [data-testid="stDataFrame"] {
             background-color: #ffffff;
             border-radius: 12px;
@@ -387,11 +374,19 @@ def render_kpi(col, titulo, valor, subtitulo, color="blue"):
 
 
 def color_por_porcentaje(pct):
-    if pct >= 80:
+    if pct >= 90:
         return "green"
-    elif pct >= 60:
+    elif pct >= 75:
         return "amber"
     return "red"
+
+
+def etiqueta_semaforo(valor):
+    if valor >= 90:
+        return "🟢 Óptimo (>= 90%)"
+    elif valor >= 75:
+        return "🟡 Atención (75%–89%)"
+    return "🔴 Crítico (< 75%)"
 
 
 def get_conn():
@@ -418,12 +413,16 @@ def registrar_auditoria(conn, usuario, rol, subsistema, accion, detalle):
     conn.commit()
 
 
-def etiqueta_semaforo(valor):
-    if valor >= 80:
-        return "🟢 Óptimo (>= 80%)"
-    elif valor >= 60:
-        return "🟡 Atención (60%–79%)"
-    return "🔴 Crítico (< 60%)"
+def boton_descarga_csv(df, label, filename, key):
+    if df is not None and not df.empty:
+        csv_bytes = df.to_csv(index=False).encode("utf-8-sig")
+        st.download_button(
+            label=label,
+            data=csv_bytes,
+            file_name=filename,
+            mime="text/csv",
+            key=key,
+        )
 
 
 def formatear_estado_badge(estado):
@@ -431,6 +430,12 @@ def formatear_estado_badge(estado):
         "Cerrada": "🟢 Cerrada",
         "En gestión": "🟡 En gestión",
         "Registrada": "🔵 Registrada",
+        "Ejecutada": "🟢 Ejecutada",
+        "Pendiente": "🟡 Pendiente",
+        "Reprogramada": "🟠 Reprogramada",
+        "Conforme": "🟢 Conforme",
+        "No conforme": "🔴 No conforme",
+        "Pendiente verificación": "🟡 Pendiente verificación",
     }
     return mapa.get(estado, estado)
 
@@ -443,18 +448,6 @@ def formatear_criticidad_badge(crit):
         "Baja": "🟢 Baja",
     }
     return mapa.get(crit, crit)
-
-
-def boton_descarga_csv(df, label, filename, key):
-    if df is not None and not df.empty:
-        csv_bytes = df.to_csv(index=False).encode("utf-8-sig")
-        st.download_button(
-            label=label,
-            data=csv_bytes,
-            file_name=filename,
-            mime="text/csv",
-            key=key,
-        )
 
 
 def poblar_datos_demo(conn, forzar_reinicio=False):
@@ -473,39 +466,62 @@ def poblar_datos_demo(conn, forzar_reinicio=False):
 
     count_med = cur.execute("SELECT COUNT(*) FROM medidas_correctivas").fetchone()[0]
     count_cap = cur.execute("SELECT COUNT(*) FROM capacitaciones").fetchone()[0]
+    count_act = cur.execute("SELECT COUNT(*) FROM actividades_preventivas").fetchone()[0]
 
-    if not forzar_reinicio and (count_med > 0 or count_cap > 0):
+    if not forzar_reinicio and (count_med > 0 or count_cap > 0 or count_act > 0):
         return
 
     if forzar_reinicio:
         cur.execute("DELETE FROM alertas_algedonicas")
         cur.execute("DELETE FROM medidas_correctivas")
         cur.execute("DELETE FROM capacitaciones")
+        cur.execute("DELETE FROM actividades_preventivas")
         cur.execute("DELETE FROM log_auditoria")
 
+    act_seed = [
+        ("ACT-2026-01", "CAB-01", "2026-S1", "Inspección de vías de evacuación y extintores", "2026-04-15", "2026-04-14", "Ejecutada", "Prevención ULS"),
+        ("ACT-2026-02", "CID-02", "2026-S1", "Revisión de extracción local en laboratorios", "2026-05-02", "2026-05-04", "Ejecutada", "Prevención ULS"),
+        ("ACT-2026-03", "CJS-03", "2026-S1", "Ronda preventiva CPHS en dependencias operativas", "2026-05-20", None, "Reprogramada", "CPHS / Prevención"),
+        ("ACT-2026-04", "CLO-04", "2026-S1", "Control de manejo de residuos clínicos y bioseguridad", "2026-05-12", "2026-05-12", "Ejecutada", "Prevención ULS"),
+        ("ACT-2026-05", "CAB-01", "2026-S2", "Evaluación de puestos de trabajo administrativos", "2026-09-10", "2026-09-09", "Ejecutada", "Prevención ULS"),
+        ("ACT-2026-06", "CID-02", "2026-S2", "Verificación de orden y almacenamiento en talleres", "2026-10-15", None, "Pendiente", "Prevención / Jefatura"),
+        ("ACT-2026-07", "CJS-03", "2026-S2", "Simulacro de evacuación preventiva", "2026-11-05", "2026-11-05", "Ejecutada", "Líderes Emergencia"),
+        ("ACT-2026-08", "CLO-04", "2026-S2", "Inspección de señalética y equipos de emergencia", "2026-11-20", "2026-11-19", "Ejecutada", "Prevención ULS"),
+    ]
+    cur.executemany(
+        """
+        INSERT INTO actividades_preventivas (
+            codigo, id_unidad, periodo, actividad, fecha_programada,
+            fecha_ejecucion, estado, responsable
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        """,
+        act_seed,
+    )
+
     medidas_seed = [
-        ("MC-2026-01", "CAB-01", "2026-S1", "Escalón de acceso con antideslizante desgastado", "Alta", "Mantención", "2026-05-15", "Cerrada", "Fotografía y acta de reposición antideslizante", "2026-05-10", 0),
-        ("MC-2026-02", "CID-02", "2026-S1", "Ventilación localizada insuficiente en sala de ensayos", "Crítica", "Mantención / Jefatura", "2026-05-20", "En gestión", "Cotización aprobada; extracción en instalación", None, 1),
-        ("MC-2026-03", "CJS-03", "2026-S1", "Señalética de ruta de evacuación parcialmente obstruida", "Media", "Jefatura Local", "2026-05-25", "Cerrada", "Despeje verificado en ronda preventiva", "2026-05-22", 0),
-        ("MC-2026-04", "CLO-04", "2026-S1", "Contenedor de cortopunzantes cercano al límite de llenado", "Alta", "Coordinación Clínica", "2026-05-18", "Cerrada", "Retiro y reemplazo registrado", "2026-05-16", 0),
-        ("MC-2026-05", "CAB-01", "2026-S1", "Luminaria de pasillo secundario intermitente", "Baja", "Mantención", "2026-06-05", "Cerrada", "Cambio de luminaria completado", "2026-06-01", 0),
-        ("MC-2026-06", "CID-02", "2026-S2", "Falta de baranda de apoyo en desnivel exterior", "Crítica", "Mantención", "2026-08-30", "Registrada", None, None, 1),
-        ("MC-2026-07", "CJS-03", "2026-S2", "Extintor con etiqueta de inspección próxima a vencer", "Alta", "Prevención / Mantención", "2026-09-10", "En gestión", "Revisión técnica solicitada", None, 0),
-        ("MC-2026-08", "CLO-04", "2026-S2", "Piso húmedo sin señalización en zona de lavado", "Media", "Jefatura Local", "2026-09-15", "Cerrada", "Señal portátil instalada y protocolo recordado", "2026-09-12", 0),
-        ("MC-2026-09", "CAB-01", "2026-S2", "Archivo sobre estante superior sin sujeción anticaída", "Alta", "Mantención", "2026-09-25", "Registrada", None, None, 0),
-        ("MC-2026-10", "CID-02", "2026-S2", "Derrame menor de insumo no peligroso en taller", "Media", "Encargado Taller", "2026-10-05", "Cerrada", "Limpieza y registro de incidente leve", "2026-10-05", 0),
-        ("MC-2026-11", "CJS-03", "2026-S2", "Puerta cortafuego con cierre lento", "Crítica", "Mantención", "2026-10-15", "En gestión", "Ajuste de bisagra hidráulica en curso", None, 1),
-        ("MC-2026-12", "CLO-04", "2026-S2", "Silla ergonómica con respaldo dañado en recepción", "Baja", "Administración Local", "2026-10-28", "Cerrada", "Reemplazo por mobiliario operativo", "2026-10-24", 0),
-        ("MC-2026-13", "CAB-01", "2026-S2", "Cableado de extensión temporal en puesto de apoyo", "Media", "Jefatura Local", "2026-12-20", "Registrada", None, None, 0),
-        ("MC-2026-14", "CID-02", "2026-S2", "Falta de ficha de seguridad visible en bodega de insumos", "Alta", "Encargado Bodega", "2026-11-12", "Cerrada", "Carpeta de hojas de datos habilitada", "2026-11-10", 0),
-        ("MC-2026-15", "CJS-03", "2026-S2", "Desnivel en vereda peatonal interior", "Alta", "Mantención", "2026-12-18", "Registrada", None, None, 0),
+        ("MC-2026-01", "CAB-01", "2026-S1", "Escalón de acceso con antideslizante desgastado", "Alta", "Mantención", "2026-05-15", "Cerrada", "Fotografía y acta de reposición antideslizante", "2026-05-10", 0, "Conforme", "Verificado en terreno por Prevención", "2026-05-12"),
+        ("MC-2026-02", "CID-02", "2026-S1", "Ventilación localizada insuficiente en sala de ensayos", "Crítica", "Mantención / Jefatura", "2026-05-20", "En gestión", "Cotización aprobada; extracción en instalación", None, 1, "Pendiente verificación", None, None),
+        ("MC-2026-03", "CJS-03", "2026-S1", "Señalética de ruta de evacuación parcialmente obstruida", "Media", "Jefatura Local", "2026-05-25", "Cerrada", "Despeje verificado en ronda preventiva", "2026-05-22", 0, "Conforme", "Ruta despejada confirmada", "2026-05-24"),
+        ("MC-2026-04", "CLO-04", "2026-S1", "Contenedor de cortopunzantes cercano al límite de llenado", "Alta", "Coordinación Clínica", "2026-05-18", "Cerrada", "Retiro y reemplazo registrado", "2026-05-16", 0, "Conforme", "Contenedor nuevo instalado", "2026-05-17"),
+        ("MC-2026-05", "CAB-01", "2026-S1", "Luminaria de pasillo secundario intermitente", "Baja", "Mantención", "2026-06-05", "Cerrada", "Cambio de luminaria completado", "2026-06-01", 0, "Conforme", "Iluminación operativa", "2026-06-03"),
+        ("MC-2026-06", "CID-02", "2026-S2", "Falta de baranda de apoyo en desnivel exterior", "Crítica", "Mantención", "2026-08-30", "Registrada", None, None, 1, "Pendiente verificación", None, None),
+        ("MC-2026-07", "CJS-03", "2026-S2", "Extintor con etiqueta de inspección próxima a vencer", "Alta", "Prevención / Mantención", "2026-09-10", "En gestión", "Revisión técnica solicitada", None, 0, "Pendiente verificación", None, None),
+        ("MC-2026-08", "CLO-04", "2026-S2", "Piso húmedo sin señalización en zona de lavado", "Media", "Jefatura Local", "2026-09-15", "Cerrada", "Señal portátil instalada y protocolo recordado", "2026-09-12", 0, "Conforme", "Señalización presente en inspección", "2026-09-14"),
+        ("MC-2026-09", "CAB-01", "2026-S2", "Archivo sobre estante superior sin sujeción anticaída", "Alta", "Mantención", "2026-09-25", "Registrada", None, None, 0, "Pendiente verificación", None, None),
+        ("MC-2026-10", "CID-02", "2026-S2", "Derrame menor de insumo no peligroso en taller", "Media", "Encargado Taller", "2026-10-05", "Cerrada", "Limpieza y registro de incidente leve", "2026-10-05", 0, "Conforme", "Área limpia y habilitada", "2026-10-06"),
+        ("MC-2026-11", "CJS-03", "2026-S2", "Puerta cortafuego con cierre lento", "Crítica", "Mantención", "2026-10-15", "En gestión", "Ajuste de bisagra hidráulica en curso", None, 1, "Pendiente verificación", None, None),
+        ("MC-2026-12", "CLO-04", "2026-S2", "Silla ergonómica con respaldo dañado en recepción", "Baja", "Administración Local", "2026-10-28", "Cerrada", "Reemplazo por mobiliario operativo", "2026-10-24", 0, "Conforme", "Mobiliario en uso", "2026-10-26"),
+        ("MC-2026-13", "CAB-01", "2026-S2", "Cableado de extensión temporal en puesto de apoyo", "Media", "Jefatura Local", "2026-12-20", "Registrada", None, None, 0, "Pendiente verificación", None, None),
+        ("MC-2026-14", "CID-02", "2026-S2", "Falta de ficha de seguridad visible en bodega de insumos", "Alta", "Encargado Bodega", "2026-11-12", "Cerrada", "Carpeta de hojas de datos habilitada", "2026-11-10", 0, "Conforme", "HDS disponibles en bodega", "2026-11-13"),
+        ("MC-2026-15", "CJS-03", "2026-S2", "Desnivel en vereda peatonal interior", "Alta", "Mantención", "2026-12-18", "Registrada", None, None, 0, "Pendiente verificación", None, None),
     ]
     cur.executemany(
         """
         INSERT INTO medidas_correctivas (
             codigo, id_unidad, periodo, hallazgo, criticidad, responsable_area,
-            fecha_limite, estado, evidencia_cierre, fecha_cierre, alerta_algedonica
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            fecha_limite, estado, evidencia_cierre, fecha_cierre, alerta_algedonica,
+            estado_verificacion, obs_verificacion, fecha_verificacion
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """,
         medidas_seed,
     )
@@ -549,9 +565,9 @@ def poblar_datos_demo(conn, forzar_reinicio=False):
     conn.commit()
     accion_log = "REINICIO_DEMO" if forzar_reinicio else "CARGA_INICIAL"
     detalle_log = (
-        "Base restaurada a los 25 registros anonimizados originales y 3 alertas críticas."
+        "Base restaurada a los datos de demostración anonimizados y 3 alertas críticas."
         if forzar_reinicio
-        else "Base inicializada con 25 registros anonimizados y 3 alertas críticas de referencia."
+        else "Base inicializada con datos de demostración anonimizados y 3 alertas críticas."
     )
     registrar_auditoria(conn, "sistema_demo", "Sistema", "S3*", accion_log, detalle_log)
 
@@ -573,6 +589,23 @@ def init_db():
 
     cur.execute(
         """
+        CREATE TABLE IF NOT EXISTS actividades_preventivas (
+            id_act INTEGER PRIMARY KEY AUTOINCREMENT,
+            codigo TEXT UNIQUE NOT NULL,
+            id_unidad TEXT NOT NULL,
+            periodo TEXT NOT NULL,
+            actividad TEXT NOT NULL,
+            fecha_programada TEXT NOT NULL,
+            fecha_ejecucion TEXT,
+            estado TEXT NOT NULL CHECK (estado IN ('Pendiente', 'Ejecutada', 'Reprogramada')),
+            responsable TEXT NOT NULL,
+            FOREIGN KEY (id_unidad) REFERENCES unidades_s1(id_unidad)
+        )
+        """
+    )
+
+    cur.execute(
+        """
         CREATE TABLE IF NOT EXISTS medidas_correctivas (
             id_medida INTEGER PRIMARY KEY AUTOINCREMENT,
             codigo TEXT UNIQUE NOT NULL,
@@ -586,6 +619,9 @@ def init_db():
             evidencia_cierre TEXT,
             fecha_cierre TEXT,
             alerta_algedonica INTEGER NOT NULL DEFAULT 0,
+            estado_verificacion TEXT NOT NULL DEFAULT 'Pendiente verificación',
+            obs_verificacion TEXT,
+            fecha_verificacion TEXT,
             FOREIGN KEY (id_unidad) REFERENCES unidades_s1(id_unidad)
         )
         """
@@ -651,19 +687,16 @@ USUARIOS_PRUEBA = {
         "clave": "rrhh123",
         "nombre": "Encargada de Recursos Humanos",
         "rol": "Encargada RR.HH. (Solo lectura y descarga)",
-        "etiqueta_corta": "RR.HH. · Supervisión y Reportes",
     },
     "prevencion@uls.cl": {
         "clave": "admin123",
         "nombre": "Encargada Prevención de Riesgos",
         "rol": "Encargada Prevención (Edición y control)",
-        "etiqueta_corta": "Prevención · Control S3/S3*",
     },
     "jefatura@uls.cl": {
         "clave": "jefatura123",
         "nombre": "Jefatura de Unidad Operativa",
         "rol": "Jefatura Unidad (Edición operativa)",
-        "etiqueta_corta": "Jefatura · Gestión S1",
     },
 }
 
@@ -680,9 +713,6 @@ def iniciar_sesion_usuario(correo_str):
     st.rerun()
 
 
-# ==============================================================================
-# PANTALLA DE INICIO DE SESIÓN DIRECTA Y ESTÉTICA
-# ==============================================================================
 if st.session_state.sesion is None:
     with st.sidebar:
         mostrar_logo_uls(ancho=78, centrado=False)
@@ -698,7 +728,7 @@ if st.session_state.sesion is None:
             <div class="login-banner">
                 <div class="uni-tag">Universidad de La Serena · Chile</div>
                 <h2>SIGP · Gestión Preventiva</h2>
-                <p>Plataforma de seguimiento preventivo, capacitaciones, alertas críticas y trazabilidad</p>
+                <p>Actividades preventivas, medidas correctivas, capacitaciones, alertas críticas y trazabilidad</p>
             </div>
             """,
             unsafe_allow_html=True,
@@ -710,9 +740,9 @@ if st.session_state.sesion is None:
             b1, b2, b3 = st.columns(3)
             if b1.button("👩‍💼 Encargada RR.HH.", use_container_width=True, help="Vista ejecutiva y descarga de reportes"):
                 iniciar_sesion_usuario("rrhh@uls.cl")
-            if b2.button("🦺 Prevención ULS", use_container_width=True, help="Control integral, edición y auditoría"):
+            if b2.button("🦺 Prevención ULS", use_container_width=True, help="Control integral, edición, verificación y auditoría"):
                 iniciar_sesion_usuario("prevencion@uls.cl")
-            if b3.button("🏛️ Jefatura Unidad", use_container_width=True, help="Registro operativo de hallazgos y cursos"):
+            if b3.button("🏛️ Jefatura Unidad", use_container_width=True, help="Registro operativo de actividades, hallazgos y cursos"):
                 iniciar_sesion_usuario("jefatura@uls.cl")
 
             st.divider()
@@ -733,9 +763,6 @@ if st.session_state.sesion is None:
             st.caption("Entorno académico · Registros 100% sintéticos y anonimizados.")
     st.stop()
 
-# ==============================================================================
-# SESIÓN ACTIVA: BARRA LATERAL + ENCABEZADO SUPERIOR INSTITUCIONAL
-# ==============================================================================
 s = st.session_state.sesion
 rol_actual = s["rol"]
 usuario_actual = s["correo"]
@@ -750,6 +777,7 @@ with st.sidebar:
     opciones_menu = [
         "Panel RR.HH.",
         "Tablero y Alertas",
+        "Actividades Preventivas",
         "Medidas Correctivas",
         "Capacitaciones",
         "Auditoría y Trazabilidad",
@@ -763,7 +791,6 @@ with st.sidebar:
         st.session_state.sesion = None
         st.rerun()
 
-# Barra superior con identidad ULS y usuario en la esquina superior derecha
 col_top_izq, col_top_der = st.columns([4.2, 0.8])
 with col_top_izq:
     clase_pill = "role-pill-ro" if not puede_editar else "role-pill-rw"
@@ -792,8 +819,9 @@ with col_top_der:
 
 conn = get_conn()
 unidades_df = pd.read_sql("SELECT * FROM unidades_s1", conn)
-medidas_df = pd.read_sql("SELECT * FROM medidas_correctivas", conn)
-cap_df = pd.read_sql("SELECT * FROM capacitaciones", conn)
+act_df = pd.read_sql("SELECT * FROM actividades_preventivas ORDER BY id_act DESC", conn)
+medidas_df = pd.read_sql("SELECT * FROM medidas_correctivas ORDER BY id_medida DESC", conn)
+cap_df = pd.read_sql("SELECT * FROM capacitaciones ORDER BY id_cap DESC", conn)
 alertas_df = pd.read_sql("SELECT * FROM alertas_algedonicas ORDER BY id_alerta DESC", conn)
 audit_df = pd.read_sql("SELECT * FROM log_auditoria ORDER BY id_log DESC", conn)
 
@@ -956,27 +984,30 @@ elif menu == "Tablero y Alertas":
         sel_u = st.selectbox("Unidad operativa", opciones_u)
     with col_f2:
         periodos = ["Todos los períodos"] + sorted(
-            list(set(medidas_df["periodo"].tolist() + cap_df["periodo"].tolist()))
+            list(set(medidas_df["periodo"].tolist() + cap_df["periodo"].tolist() + act_df["periodo"].tolist()))
         )
         sel_p = st.selectbox("Período", periodos)
 
     m_filt = medidas_df.copy()
     c_filt = cap_df.copy()
     a_filt = alertas_df.copy()
+    act_filt = act_df.copy()
 
     if sel_u != "Todas las unidades":
         uid = sel_u.split(" - ")[0]
         m_filt = m_filt[m_filt["id_unidad"] == uid]
         c_filt = c_filt[c_filt["id_unidad"] == uid]
         a_filt = a_filt[a_filt["id_unidad"] == uid]
+        act_filt = act_filt[act_filt["id_unidad"] == uid]
 
     if sel_p != "Todos los períodos":
         m_filt = m_filt[m_filt["periodo"] == sel_p]
         c_filt = c_filt[c_filt["periodo"] == sel_p]
+        act_filt = act_filt[act_filt["periodo"] == sel_p]
 
-    prog = int(c_filt["programadas"].sum())
-    ejec = int(c_filt["ejecutadas"].sum())
-    kpi_cumpl = (ejec / prog * 100) if prog > 0 else 0.0
+    total_act = len(act_filt)
+    ejec_act = len(act_filt[act_filt["estado"] == "Ejecutada"])
+    kpi_cumpl = (ejec_act / total_act * 100) if total_act > 0 else 0.0
 
     conv = int(c_filt["convocados"].sum())
     asis = int(c_filt["asistentes"].sum())
@@ -992,13 +1023,13 @@ elif menu == "Tablero y Alertas":
 
     vencidas_filt = len(m_filt[(m_filt["estado"] != "Cerrada") & (m_filt["fecha_limite"] < hoy_str)])
 
-    st.caption("Referencia de semaforización: 🟢 Óptimo >= 80%  |  🟡 Atención 60%–79%  |  🔴 Crítico < 60%")
+    st.caption("Umbrales referenciales: 🟢 Óptimo >= 90%  |  🟡 Atención 75%–89%  |  🔴 Crítico < 75%")
 
     k1, k2, k3, k4 = st.columns(4)
-    render_kpi(k1, "Cumplimiento Plan", f"{kpi_cumpl:.1f}%", f"{ejec} de {prog} ejecutadas", color_por_porcentaje(kpi_cumpl))
-    render_kpi(k2, "Cobertura Cursos", f"{kpi_cob:.1f}%", f"{asis} de {conv} asistentes", color_por_porcentaje(kpi_cob))
+    render_kpi(k1, "Cumplimiento Preventivo", f"{kpi_cumpl:.1f}%", f"{ejec_act} de {total_act} actividades", color_por_porcentaje(kpi_cumpl))
+    render_kpi(k2, "Cobertura Capacitación", f"{kpi_cob:.1f}%", f"{asis} de {conv} asistentes", color_por_porcentaje(kpi_cob))
     render_kpi(k3, "Cierre Medidas", f"{kpi_cierre:.1f}%", f"{cerradas_med} de {total_med} cerradas", color_por_porcentaje(kpi_cierre))
-    render_kpi(k4, "Aprobación Cursos", f"{kpi_aprob:.1f}%", f"{aprob_sum} de {eval_sum} aprobados", color_por_porcentaje(kpi_aprob))
+    render_kpi(k4, "Aprobación Capacitación", f"{kpi_aprob:.1f}%", f"{aprob_sum} de {eval_sum} aprobados", color_por_porcentaje(kpi_aprob))
 
     if vencidas_filt > 0:
         st.markdown(
@@ -1041,12 +1072,13 @@ elif menu == "Tablero y Alertas":
     if not puede_editar:
         boton_descarga_csv(a_filt, "⬇️ Descargar reporte de alertas (CSV)", "reporte_alertas.csv", "dl_tab_alertas")
 
-    tab_m, tab_c = st.tabs(["📋 Medidas correctivas", "🎓 Capacitaciones"])
+    tab_m, tab_c, tab_a = st.tabs(["📋 Medidas correctivas", "🎓 Capacitaciones", "🗓️ Actividades preventivas"])
     with tab_m:
-        m_show = m_filt[["codigo", "id_unidad", "periodo", "hallazgo", "criticidad", "responsable_area", "fecha_limite", "estado"]].copy()
+        m_show = m_filt[["codigo", "id_unidad", "periodo", "hallazgo", "criticidad", "responsable_area", "fecha_limite", "estado", "estado_verificacion"]].copy()
         m_show["criticidad"] = m_show["criticidad"].apply(formatear_criticidad_badge)
         m_show["estado"] = m_show["estado"].apply(formatear_estado_badge)
-        m_show.columns = ["Código", "Unidad", "Período", "Hallazgo", "Criticidad", "Responsable", "Fecha Límite", "Estado"]
+        m_show["estado_verificacion"] = m_show["estado_verificacion"].apply(formatear_estado_badge)
+        m_show.columns = ["Código", "Unidad", "Período", "Hallazgo", "Criticidad", "Responsable", "Fecha Límite", "Estado", "Verificación"]
         st.dataframe(m_show, use_container_width=True, hide_index=True)
         if not puede_editar:
             boton_descarga_csv(m_filt, "⬇️ Descargar medidas filtradas (CSV)", "medidas_filtradas.csv", "dl_tab_med")
@@ -1056,17 +1088,126 @@ elif menu == "Tablero y Alertas":
         st.dataframe(c_show, use_container_width=True, hide_index=True)
         if not puede_editar:
             boton_descarga_csv(c_filt, "⬇️ Descargar capacitaciones filtradas (CSV)", "capacitaciones_filtradas.csv", "dl_tab_cap")
+    with tab_a:
+        act_show = act_filt[["codigo", "id_unidad", "periodo", "actividad", "fecha_programada", "fecha_ejecucion", "estado", "responsable"]].copy()
+        act_show["estado"] = act_show["estado"].apply(formatear_estado_badge)
+        act_show.columns = ["Código", "Unidad", "Período", "Actividad", "Programada", "Ejecución", "Estado", "Responsable"]
+        st.dataframe(act_show, use_container_width=True, hide_index=True)
+        if not puede_editar:
+            boton_descarga_csv(act_filt, "⬇️ Descargar actividades preventivas (CSV)", "actividades_preventivas.csv", "dl_tab_act")
 
 # ==============================================================================
-# MÓDULO 3: MEDIDAS CORRECTIVAS
+# MÓDULO 3: ACTIVIDADES PREVENTIVAS (RF01 / HU01 / DFD 1.0)
+# ==============================================================================
+elif menu == "Actividades Preventivas":
+    st.markdown(
+        """
+        <div class="module-hero">
+            <div class="module-hero-tag">Planificación y Seguimiento · RF01 / DFD 1.0</div>
+            <h2>Actividades Preventivas</h2>
+            <p>Programación, actualización de estado y control de cumplimiento preventivo por unidad operativa</p>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+    if puede_editar:
+        with st.expander("➕ Programar nueva actividad preventiva", expanded=True):
+            with st.form("form_nueva_act"):
+                c1, c2, c3 = st.columns(3)
+                cod_act = c1.text_input("Código*", placeholder="ACT-2026-09")
+                uid_act = c2.selectbox("Unidad operativa*", unidades_df["id_unidad"].tolist(), key="uid_act")
+                per_act = c3.selectbox("Período*", ["2026-S1", "2026-S2"], key="per_act")
+
+                desc_act = st.text_input("Descripción de la actividad preventiva*")
+                c4, c5 = st.columns(2)
+                f_prog = c4.date_input("Fecha programada*", value=date(2026, 12, 15))
+                resp_act = c5.text_input("Responsable*", value="Prevención ULS")
+
+                guardar_act = st.form_submit_button("Guardar actividad", type="primary")
+
+                if guardar_act:
+                    if not cod_act.strip() or len(desc_act.strip()) < 6 or not resp_act.strip():
+                        st.error("Complete código, descripción (mín. 6 caracteres) y responsable.")
+                        registrar_auditoria(conn, usuario_actual, rol_actual, "S3*", "ERROR_VALIDACION", "Intento de registro de actividad preventiva incompleto")
+                    else:
+                        try:
+                            conn.execute(
+                                """
+                                INSERT INTO actividades_preventivas (
+                                    codigo, id_unidad, periodo, actividad, fecha_programada, estado, responsable
+                                ) VALUES (?, ?, ?, ?, ?, 'Pendiente', ?)
+                                """,
+                                (
+                                    cod_act.strip(),
+                                    uid_act,
+                                    per_act,
+                                    desc_act.strip(),
+                                    f_prog.strftime("%Y-%m-%d"),
+                                    resp_act.strip(),
+                                ),
+                            )
+                            conn.commit()
+                            registrar_auditoria(
+                                conn,
+                                usuario_actual,
+                                rol_actual,
+                                "S3*",
+                                "CREAR_ACTIVIDAD_PREVENTIVA",
+                                f"Actividad {cod_act.strip()} programada en {uid_act}",
+                            )
+                            st.success(f"Actividad {cod_act.strip()} registrada.")
+                        except sqlite3.IntegrityError:
+                            st.error("Ya existe una actividad con ese código.")
+
+    act_actual = pd.read_sql("SELECT * FROM actividades_preventivas ORDER BY id_act DESC", conn)
+    act_tabla = act_actual[["codigo", "id_unidad", "periodo", "actividad", "fecha_programada", "fecha_ejecucion", "estado", "responsable"]].copy()
+    act_tabla["estado"] = act_tabla["estado"].apply(formatear_estado_badge)
+    act_tabla.columns = ["Código", "Unidad", "Período", "Actividad", "Programada", "Ejecución", "Estado", "Responsable"]
+    st.dataframe(act_tabla, use_container_width=True, hide_index=True)
+
+    if not puede_editar:
+        boton_descarga_csv(act_actual, "⬇️ Descargar actividades preventivas (CSV)", "actividades_preventivas.csv", "dl_act_solo_lectura")
+    elif not act_actual.empty:
+        st.divider()
+        st.subheader("Actualizar estado de actividad preventiva")
+        with st.form("form_estado_act"):
+            col_a1, col_a2 = st.columns(2)
+            cod_act_sel = col_a1.selectbox("Actividad", act_actual["codigo"].tolist())
+            nuevo_est_act = col_a2.selectbox("Nuevo estado", ["Pendiente", "Ejecutada", "Reprogramada"])
+            btn_act = st.form_submit_button("Actualizar actividad", type="primary")
+
+        if btn_act:
+            fecha_ej = date.today().strftime("%Y-%m-%d") if nuevo_est_act == "Ejecutada" else None
+            conn.execute(
+                """
+                UPDATE actividades_preventivas
+                SET estado = ?, fecha_ejecucion = ?
+                WHERE codigo = ?
+                """,
+                (nuevo_est_act, fecha_ej, cod_act_sel),
+            )
+            conn.commit()
+            registrar_auditoria(
+                conn,
+                usuario_actual,
+                rol_actual,
+                "S3*",
+                "ACTUALIZAR_ACTIVIDAD",
+                f"{cod_act_sel} -> {nuevo_est_act}",
+            )
+            st.success(f"Actividad {cod_act_sel} actualizada a '{nuevo_est_act}'.")
+
+# ==============================================================================
+# MÓDULO 4: MEDIDAS CORRECTIVAS + VERIFICACIÓN EN TERRENO (RF02, RF04, RF05)
 # ==============================================================================
 elif menu == "Medidas Correctivas":
     st.markdown(
         """
         <div class="module-hero">
-            <div class="module-hero-tag">Gestión Operativa · Flujo S1</div>
+            <div class="module-hero-tag">Gestión Operativa y Verificación · RF02 / RF04 / RF05</div>
             <h2>Medidas Correctivas</h2>
-            <p>Registro con validación de reglas de negocio, seguimiento del estado y cierre con evidencia verificable</p>
+            <p>Registro, escalamiento de alertas críticas, cierre con evidencia y verificación en terreno de medidas cerradas</p>
         </div>
         """,
         unsafe_allow_html=True,
@@ -1171,56 +1312,106 @@ elif menu == "Medidas Correctivas":
     if filtro_est != "Todos":
         med_vista = med_vista[med_vista["estado"] == filtro_est]
 
-    med_tabla = med_vista[["codigo", "id_unidad", "periodo", "hallazgo", "criticidad", "responsable_area", "fecha_limite", "estado", "evidencia_cierre"]].copy()
+    med_tabla = med_vista[["codigo", "id_unidad", "periodo", "hallazgo", "criticidad", "responsable_area", "fecha_limite", "estado", "estado_verificacion", "evidencia_cierre"]].copy()
     med_tabla["criticidad"] = med_tabla["criticidad"].apply(formatear_criticidad_badge)
     med_tabla["estado"] = med_tabla["estado"].apply(formatear_estado_badge)
-    med_tabla.columns = ["Código", "Unidad", "Período", "Hallazgo", "Criticidad", "Responsable", "Fecha Límite", "Estado", "Evidencia"]
+    med_tabla["estado_verificacion"] = med_tabla["estado_verificacion"].apply(formatear_estado_badge)
+    med_tabla.columns = ["Código", "Unidad", "Período", "Hallazgo", "Criticidad", "Responsable", "Fecha Límite", "Estado", "Verificación", "Evidencia"]
     st.dataframe(med_tabla, use_container_width=True, hide_index=True)
 
     if not puede_editar:
         boton_descarga_csv(med_vista, "⬇️ Descargar tabla de medidas correctivas (CSV)", "medidas_correctivas.csv", "dl_med_solo_lectura")
     elif not medidas_actual.empty:
         st.divider()
-        st.subheader("Actualizar estado y cierre")
-        with st.form("form_estado_medida"):
-            col_e1, col_e2 = st.columns(2)
-            cod_sel = col_e1.selectbox("Medida a actualizar", medidas_actual["codigo"].tolist())
-            nuevo_estado = col_e2.selectbox("Nuevo estado", ["Registrada", "En gestión", "Cerrada"])
-            evidencia = st.text_input("Evidencia de cierre (obligatoria al cerrar, mín. 5 caracteres)")
-            btn_estado = st.form_submit_button("Guardar cambio de estado", type="primary")
+        col_op1, col_op2 = st.columns(2)
 
-        if btn_estado:
-            if nuevo_estado == "Cerrada" and len(evidencia.strip()) < 5:
-                st.error("Para pasar a 'Cerrada' debe ingresar una evidencia válida (mínimo 5 caracteres).")
+        with col_op1:
+            st.subheader("Actualizar estado y cierre")
+            with st.form("form_estado_medida"):
+                cod_sel = st.selectbox("Medida a actualizar", medidas_actual["codigo"].tolist())
+                nuevo_estado = st.selectbox("Nuevo estado", ["Registrada", "En gestión", "Cerrada"])
+                evidencia = st.text_input("Evidencia de cierre (obligatoria al cerrar, mín. 5 caracteres)")
+                btn_estado = st.form_submit_button("Guardar cambio de estado", type="primary")
+
+            if btn_estado:
+                if nuevo_estado == "Cerrada" and len(evidencia.strip()) < 5:
+                    st.error("Para pasar a 'Cerrada' debe ingresar una evidencia válida (mínimo 5 caracteres).")
+                else:
+                    fecha_c = date.today().strftime("%Y-%m-%d") if nuevo_estado == "Cerrada" else None
+                    conn.execute(
+                        """
+                        UPDATE medidas_correctivas
+                        SET estado = ?, evidencia_cierre = ?, fecha_cierre = ?
+                        WHERE codigo = ?
+                        """,
+                        (nuevo_estado, evidencia.strip() if evidencia.strip() else None, fecha_c, cod_sel),
+                    )
+                    conn.commit()
+                    registrar_auditoria(
+                        conn,
+                        usuario_actual,
+                        rol_actual,
+                        "S3*",
+                        "ACTUALIZAR_ESTADO_MEDIDA",
+                        f"{cod_sel} -> {nuevo_estado}",
+                    )
+                    st.success(f"Estado de {cod_sel} actualizado a '{nuevo_estado}'.")
+
+        with col_op2:
+            st.subheader("Verificación en terreno (RF04)")
+            cerradas_df = medidas_actual[medidas_actual["estado"] == "Cerrada"]
+            if not cerradas_df.empty:
+                with st.form("form_verificacion_terreno"):
+                    cod_ver = st.selectbox("Medida cerrada a verificar", cerradas_df["codigo"].tolist())
+                    res_ver = st.selectbox("Resultado de verificación", ["Conforme", "No conforme"])
+                    obs_ver = st.text_input("Observación de terreno*", placeholder="Verificado en sitio...")
+                    btn_ver = st.form_submit_button("Registrar verificación", type="primary")
+
+                if btn_ver:
+                    if len(obs_ver.strip()) < 4:
+                        st.error("Ingrese una observación de terreno (mínimo 4 caracteres).")
+                    else:
+                        fecha_v = date.today().strftime("%Y-%m-%d")
+                        if res_ver == "No conforme":
+                            conn.execute(
+                                """
+                                UPDATE medidas_correctivas
+                                SET estado = 'En gestión', estado_verificacion = ?, obs_verificacion = ?, fecha_verificacion = ?
+                                WHERE codigo = ?
+                                """,
+                                (res_ver, obs_ver.strip(), fecha_v, cod_ver),
+                            )
+                            st.warning(f"Verificación NO CONFORME en {cod_ver}: medida devuelta a 'En gestión'.")
+                        else:
+                            conn.execute(
+                                """
+                                UPDATE medidas_correctivas
+                                SET estado_verificacion = ?, obs_verificacion = ?, fecha_verificacion = ?
+                                WHERE codigo = ?
+                                """,
+                                (res_ver, obs_ver.strip(), fecha_v, cod_ver),
+                            )
+                            st.success(f"Verificación CONFORME registrada para {cod_ver}.")
+                        conn.commit()
+                        registrar_auditoria(
+                            conn,
+                            usuario_actual,
+                            rol_actual,
+                            "S3*",
+                            "VERIFICACION_TERRENO",
+                            f"{cod_ver}: {res_ver} ({obs_ver.strip()})",
+                        )
             else:
-                fecha_c = date.today().strftime("%Y-%m-%d") if nuevo_estado == "Cerrada" else None
-                conn.execute(
-                    """
-                    UPDATE medidas_correctivas
-                    SET estado = ?, evidencia_cierre = ?, fecha_cierre = ?
-                    WHERE codigo = ?
-                    """,
-                    (nuevo_estado, evidencia.strip() if evidencia.strip() else None, fecha_c, cod_sel),
-                )
-                conn.commit()
-                registrar_auditoria(
-                    conn,
-                    usuario_actual,
-                    rol_actual,
-                    "S3*",
-                    "ACTUALIZAR_ESTADO_MEDIDA",
-                    f"{cod_sel} -> {nuevo_estado}",
-                )
-                st.success(f"Estado de {cod_sel} actualizado a '{nuevo_estado}'.")
+                st.info("Aún no hay medidas en estado 'Cerrada' para verificar en terreno.")
 
 # ==============================================================================
-# MÓDULO 4: CAPACITACIONES
+# MÓDULO 5: CAPACITACIONES (RF03 / HU03)
 # ==============================================================================
 elif menu == "Capacitaciones":
     st.markdown(
         """
         <div class="module-hero">
-            <div class="module-hero-tag">Formación y Aprendizaje · S1 / S3*</div>
+            <div class="module-hero-tag">Formación y Aprendizaje · RF03 / HU03</div>
             <h2>Capacitaciones</h2>
             <p>Registro de asistencia y validación de aprendizaje mediante evaluación post-capacitación</p>
         </div>
@@ -1302,7 +1493,7 @@ elif menu == "Capacitaciones":
         boton_descarga_csv(cap_actual, "⬇️ Descargar tabla de capacitaciones (CSV)", "capacitaciones.csv", "dl_cap_solo_lectura")
 
 # ==============================================================================
-# MÓDULO 5: AUDITORÍA Y TRAZABILIDAD
+# MÓDULO 6: AUDITORÍA Y TRAZABILIDAD (S3* / RNF07 / RNF08)
 # ==============================================================================
 elif menu == "Auditoría y Trazabilidad":
     st.markdown(
@@ -1318,10 +1509,10 @@ elif menu == "Auditoría y Trazabilidad":
 
     c_info1, c_info2 = st.columns(2)
     c_info1.info("🔒 **Privacidad y Anonimización:** Se utilizan códigos institucionales y cifras consolidadas sin RUT ni datos sensibles.")
-    c_info2.info("🧾 **Trazabilidad S3*:** Cada inicio de sesión, intento inválido, registro o cambio de estado queda auditado.")
+    c_info2.info("🧾 **Trazabilidad S3*:** Cada inicio de sesión, intento inválido, registro, verificación o cambio de estado queda auditado.")
 
     if puede_editar:
-        if st.button("🔄 Restaurar datos de demostración (25 registros originales)"):
+        if st.button("🔄 Restaurar datos de demostración originales"):
             poblar_datos_demo(conn, forzar_reinicio=True)
             st.success("Datos de demostración restaurados correctamente.")
             audit_df = pd.read_sql("SELECT * FROM log_auditoria ORDER BY id_log DESC", conn)
