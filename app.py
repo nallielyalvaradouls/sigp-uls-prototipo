@@ -676,6 +676,15 @@ def init_db():
         """
     )
 
+    cols_med = [row[1] for row in cur.execute("PRAGMA table_info(medidas_correctivas)").fetchall()]
+    if "estado_verificacion" not in cols_med:
+        cur.execute("ALTER TABLE medidas_correctivas ADD COLUMN estado_verificacion TEXT NOT NULL DEFAULT 'Pendiente verificación'")
+    if "obs_verificacion" not in cols_med:
+        cur.execute("ALTER TABLE medidas_correctivas ADD COLUMN obs_verificacion TEXT")
+    if "fecha_verificacion" not in cols_med:
+        cur.execute("ALTER TABLE medidas_correctivas ADD COLUMN fecha_verificacion TEXT")
+    conn.commit()
+
     poblar_datos_demo(conn, forzar_reinicio=False)
     conn.close()
 
@@ -1525,3 +1534,4 @@ elif menu == "Auditoría y Trazabilidad":
         boton_descarga_csv(audit_df, "⬇️ Descargar bitácora de auditoría (CSV)", "log_auditoria.csv", "dl_aud_solo_lectura")
 
 conn.close()
+
