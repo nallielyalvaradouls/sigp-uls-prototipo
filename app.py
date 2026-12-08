@@ -4,9 +4,10 @@ import pandas as pd
 import streamlit as st
 
 st.set_page_config(
-    page_title="SIGP - Prevención de Riesgos ULS",
+    page_title="SIGP · Prevención de Riesgos ULS",
     page_icon="🛡️",
     layout="wide",
+    initial_sidebar_state="expanded",
 )
 
 LOGO_ULS_URL = "https://commons.wikimedia.org/wiki/Special:FilePath/Nuevo%20logo%20de%20la%20ULS.png"
@@ -14,11 +15,28 @@ LOGO_ULS_URL = "https://commons.wikimedia.org/wiki/Special:FilePath/Nuevo%20logo
 st.markdown(
     """
     <style>
-        .stApp {
-            background: linear-gradient(180deg, #e0f2fe 0%, #f0f9ff 38%, #f8fafc 100%);
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+
+        html, body, [class*="css"] {
+            font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
         }
+
+        /* Fondo general suave y limpio */
+        .stApp {
+            background: linear-gradient(180deg, #eef6fc 0%, #f8fafc 45%, #f1f5f9 100%);
+        }
+
+        /* Reducir espacio superior excesivo de Streamlit */
+        .block-container {
+            padding-top: 1.4rem !important;
+            padding-bottom: 2.5rem !important;
+            max-width: 1280px;
+        }
+
+        /* Barra lateral institucional azul marino ULS */
         [data-testid="stSidebar"] {
-            background: linear-gradient(180deg, #0c2340 0%, #163a63 60%, #0284c7 100%);
+            background: linear-gradient(180deg, #091d36 0%, #0f2e54 55%, #154378 100%);
+            border-right: 1px solid rgba(255, 255, 255, 0.08);
         }
         [data-testid="stSidebar"] .stMarkdown,
         [data-testid="stSidebar"] .stMarkdown p,
@@ -27,153 +45,301 @@ st.markdown(
         [data-testid="stSidebar"] .stMarkdown h3,
         [data-testid="stSidebar"] label,
         [data-testid="stSidebar"] [data-testid="stCaptionContainer"] {
-            color: #f8fafc !important;
+            color: #f1f5f9 !important;
         }
-        [data-testid="stSidebar"] .stAlert {
-            background-color: #f0f9ff !important;
-            border: 1px solid #7dd3fc !important;
-            border-radius: 10px !important;
-        }
-        [data-testid="stSidebar"] .stAlert,
-        [data-testid="stSidebar"] .stAlert *,
-        .stAlert,
-        .stAlert * {
-            color: #0c2340 !important;
+
+        /* Menú de navegación en barra lateral tipo píldoras */
+        [data-testid="stSidebar"] .stRadio div[role="radiogroup"] {
+            gap: 6px;
         }
         [data-testid="stSidebar"] .stRadio div[role="radiogroup"] label {
-            color: #f8fafc !important;
+            background-color: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            padding: 9px 12px;
+            transition: all 0.2s ease;
+            color: #e2e8f0 !important;
+            font-weight: 500;
         }
-        .barra-superior-usuario {
+        [data-testid="stSidebar"] .stRadio div[role="radiogroup"] label:hover {
+            background-color: rgba(56, 189, 248, 0.18);
+            border-color: rgba(125, 211, 252, 0.45);
+        }
+
+        /* Alertas y cajas informativas con alto contraste garantizado */
+        [data-testid="stSidebar"] .stAlert,
+        .stAlert {
+            background-color: #ffffff !important;
+            border: 1px solid #bae6fd !important;
+            border-left: 5px solid #0284c7 !important;
+            border-radius: 12px !important;
+            box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+        }
+        [data-testid="stSidebar"] .stAlert *,
+        .stAlert * {
+            color: #0f172a !important;
+        }
+
+        /* Barra superior de identidad y usuario activo */
+        .topbar-uls {
             display: flex;
             justify-content: space-between;
             align-items: center;
-            background: linear-gradient(90deg, #0c2340 0%, #0369a1 65%, #0284c7 100%);
+            background: linear-gradient(90deg, #091d36 0%, #0f3460 55%, #0284c7 100%);
             color: #ffffff;
-            padding: 10px 18px;
-            border-radius: 12px;
-            margin-bottom: 14px;
-            box-shadow: 0 4px 12px rgba(2, 132, 199, 0.18);
+            padding: 12px 20px;
+            border-radius: 14px;
+            margin-bottom: 16px;
+            box-shadow: 0 6px 18px rgba(9, 29, 54, 0.14);
+            border-bottom: 3px solid #f59e0b;
             flex-wrap: wrap;
-            gap: 10px;
+            gap: 12px;
         }
-        .marca-header {
+        .topbar-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .topbar-title {
+            font-size: 1.02rem;
+            font-weight: 700;
+            color: #ffffff;
+            letter-spacing: 0.2px;
+        }
+        .topbar-sub {
+            font-size: 0.78rem;
+            color: #bae6fd;
+        }
+        .topbar-right {
             display: flex;
             align-items: center;
             gap: 10px;
-            font-weight: 600;
-            font-size: 0.95rem;
-            letter-spacing: 0.2px;
+            flex-wrap: wrap;
         }
-        .badge-celeste {
-            background-color: rgba(224, 242, 254, 0.2);
-            border: 1px solid rgba(186, 230, 253, 0.55);
-            color: #e0f2fe;
+        .user-pill {
+            background: rgba(255, 255, 255, 0.14);
+            border: 1px solid rgba(255, 255, 255, 0.28);
+            color: #ffffff;
+            padding: 6px 14px;
+            border-radius: 999px;
+            font-size: 0.83rem;
+            font-weight: 600;
+        }
+        .role-pill-ro {
+            background: #fef3c7;
+            color: #92400e;
             padding: 5px 12px;
             border-radius: 999px;
-            font-size: 0.84rem;
+            font-size: 0.78rem;
+            font-weight: 700;
+        }
+        .role-pill-rw {
+            background: #dcfce7;
+            color: #166534;
+            padding: 5px 12px;
+            border-radius: 999px;
+            font-size: 0.78rem;
+            font-weight: 700;
+        }
+
+        /* Cabecera de módulo */
+        .module-hero {
+            background: #ffffff;
+            border: 1px solid #dbeafe;
+            border-left: 6px solid #0284c7;
+            padding: 18px 24px;
+            border-radius: 14px;
+            margin-bottom: 18px;
+            box-shadow: 0 3px 10px rgba(15, 23, 42, 0.04);
+        }
+        .module-hero-tag {
+            display: inline-block;
+            background: #e0f2fe;
+            color: #0369a1;
+            font-size: 0.75rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            padding: 3px 10px;
+            border-radius: 6px;
+            margin-bottom: 6px;
+        }
+        .module-hero h2 {
+            color: #091d36;
+            margin: 0 0 4px 0;
+            font-size: 1.45rem;
+            font-weight: 800;
+        }
+        .module-hero p {
+            color: #475569;
+            margin: 0;
+            font-size: 0.93rem;
+        }
+
+        /* Tarjetas KPI personalizadas */
+        .kpi-card {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 14px;
+            padding: 16px 18px;
+            box-shadow: 0 3px 10px rgba(15, 23, 42, 0.04);
+            height: 100%;
+            transition: transform 0.15s ease;
+        }
+        .kpi-card:hover {
+            transform: translateY(-2px);
+        }
+        .kpi-top-blue { border-top: 4px solid #0284c7; }
+        .kpi-top-green { border-top: 4px solid #16a34a; }
+        .kpi-top-amber { border-top: 4px solid #f59e0b; }
+        .kpi-top-red { border-top: 4px solid #dc2626; }
+
+        .kpi-label {
+            font-size: 0.8rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+            color: #64748b;
+            margin-bottom: 6px;
+        }
+        .kpi-value {
+            font-size: 1.85rem;
+            font-weight: 800;
+            color: #091d36;
+            line-height: 1.15;
+            margin-bottom: 6px;
+        }
+        .kpi-sub {
+            font-size: 0.82rem;
+            color: #475569;
             font-weight: 500;
         }
-        .bloque-titulo {
-            background: linear-gradient(135deg, #ffffff 0%, #f0f9ff 100%);
-            border: 1px solid #bae6fd;
-            border-left: 6px solid #0284c7;
-            padding: 16px 22px;
+
+        /* Banners de estado y alerta */
+        .banner-critico {
+            background: linear-gradient(90deg, #fef2f2 0%, #fff1f2 100%);
+            border: 1px solid #fecaca;
+            border-left: 6px solid #dc2626;
+            color: #7f1d1d;
+            padding: 14px 18px;
             border-radius: 12px;
-            margin-bottom: 18px;
-            box-shadow: 0 2px 8px rgba(3, 105, 161, 0.08);
+            margin: 14px 0;
+            font-size: 0.92rem;
+            box-shadow: 0 2px 6px rgba(220, 38, 38, 0.06);
         }
-        .bloque-titulo h2 {
-            color: #0c2340;
-            margin: 0 0 4px 0;
+        .banner-vencido {
+            background: linear-gradient(90deg, #fffbeb 0%, #fefce8 100%);
+            border: 1px solid #fde68a;
+            border-left: 6px solid #d97706;
+            color: #78350f;
+            padding: 13px 18px;
+            border-radius: 12px;
+            margin: 10px 0;
+            font-size: 0.9rem;
         }
-        .bloque-titulo p {
-            color: #0369a1;
-            margin: 0;
-            font-size: 0.95rem;
+        .banner-ok {
+            background: linear-gradient(90deg, #f0fdf4 0%, #ecfeff 100%);
+            border: 1px solid #bbf7d0;
+            border-left: 6px solid #16a34a;
+            color: #14532d;
+            padding: 14px 18px;
+            border-radius: 12px;
+            margin: 14px 0;
+            font-size: 0.92rem;
         }
-        .login-card-header {
-            background: linear-gradient(135deg, #0c2340 0%, #0284c7 100%);
+
+        /* Tarjeta de login */
+        .login-banner {
+            background: linear-gradient(135deg, #091d36 0%, #0f3460 55%, #0284c7 100%);
             color: #ffffff;
-            padding: 18px 22px;
-            border-radius: 14px 14px 0 0;
+            padding: 24px 26px;
+            border-radius: 16px 16px 0 0;
             text-align: center;
+            border-bottom: 4px solid #f59e0b;
         }
-        .login-card-header h2 {
+        .login-banner .uni-tag {
+            font-size: 0.78rem;
+            font-weight: 700;
+            letter-spacing: 1.2px;
+            text-transform: uppercase;
+            color: #fde68a;
+            margin-bottom: 4px;
+        }
+        .login-banner h2 {
             color: #ffffff;
-            margin: 6px 0 2px 0;
-            font-size: 1.35rem;
+            margin: 0 0 6px 0;
+            font-size: 1.5rem;
+            font-weight: 800;
         }
-        .login-card-header p {
-            color: #bae6fd;
+        .login-banner p {
+            color: #e0f2fe;
             margin: 0;
             font-size: 0.9rem;
         }
-        .alerta-critica {
-            background-color: #fef2f2;
-            border: 1px solid #fca5a5;
-            border-left: 5px solid #dc2626;
-            color: #7f1d1d;
-            padding: 14px 18px;
-            border-radius: 10px;
-            margin: 12px 0;
-            font-weight: 500;
-        }
-        .alerta-vencida {
-            background-color: #fffbeb;
-            border: 1px solid #fcd34d;
-            border-left: 5px solid #d97706;
-            color: #78350f;
-            padding: 12px 16px;
-            border-radius: 10px;
-            margin: 10px 0;
-            font-weight: 500;
-        }
-        .estado-ok {
-            background-color: #ecfeff;
-            border: 1px solid #67e8f9;
-            border-left: 5px solid #0284c7;
-            color: #0c4a6e;
-            padding: 14px 18px;
-            border-radius: 10px;
-            margin: 12px 0;
-            font-weight: 500;
-        }
-        div[data-testid="stMetric"] {
-            background: linear-gradient(180deg, #ffffff 0%, #f0f9ff 100%);
-            border: 1px solid #bae6fd;
-            border-top: 4px solid #0284c7;
-            border-radius: 12px;
-            padding: 14px 16px;
-            box-shadow: 0 2px 6px rgba(2, 132, 199, 0.08);
-        }
-        div[data-testid="stMetric"] label {
-            color: #0369a1 !important;
-            font-weight: 600 !important;
-        }
-        div[data-testid="stMetric"] [data-testid="stMetricValue"] {
-            color: #0c2340 !important;
-        }
-        .stButton > button[kind="primary"], .stFormSubmitButton > button[kind="primary"] {
-            background: linear-gradient(90deg, #0c2340 0%, #0284c7 100%);
-            border: none;
+
+        /* Botones primarios y de cierre de sesión */
+        .stButton > button[kind="primary"],
+        .stFormSubmitButton > button[kind="primary"] {
+            background: linear-gradient(90deg, #091d36 0%, #0284c7 100%) !important;
+            border: none !important;
             color: #ffffff !important;
-            font-weight: 600;
+            font-weight: 700 !important;
+            border-radius: 10px !important;
+            padding: 0.5rem 1rem !important;
+            box-shadow: 0 3px 8px rgba(2, 132, 199, 0.22);
         }
-        .stButton > button[kind="primary"]:hover, .stFormSubmitButton > button[kind="primary"]:hover {
-            background: linear-gradient(90deg, #08182c 0%, #0369a1 100%);
+        .stButton > button[kind="primary"]:hover,
+        .stFormSubmitButton > button[kind="primary"]:hover {
+            background: linear-gradient(90deg, #061324 0%, #0369a1 100%) !important;
             color: #ffffff !important;
         }
+
         .st-key-btn_cerrar_sesion_sidebar button,
         .st-key-btn_salir_esquina button {
-            background: linear-gradient(90deg, #b91c1c 0%, #dc2626 100%) !important;
+            background: linear-gradient(90deg, #dc2626 0%, #b91c1c 100%) !important;
             border: 1px solid #fca5a5 !important;
             color: #ffffff !important;
-            font-weight: 600 !important;
+            font-weight: 700 !important;
+            border-radius: 10px !important;
         }
         .st-key-btn_cerrar_sesion_sidebar button:hover,
         .st-key-btn_salir_esquina button:hover {
-            background: linear-gradient(90deg, #991b1b 0%, #b91c1c 100%) !important;
+            background: linear-gradient(90deg, #b91c1c 0%, #991b1b 100%) !important;
             color: #ffffff !important;
+        }
+
+        /* Botones secundarios y de descarga */
+        .stDownloadButton > button {
+            background-color: #ffffff !important;
+            border: 1px solid #0284c7 !important;
+            color: #0369a1 !important;
+            font-weight: 600 !important;
+            border-radius: 10px !important;
+        }
+        .stDownloadButton > button:hover {
+            background-color: #e0f2fe !important;
+            color: #091d36 !important;
+        }
+
+        /* Tablas más limpias */
+        [data-testid="stDataFrame"] {
+            background-color: #ffffff;
+            border-radius: 12px;
+            padding: 4px;
+            border: 1px solid #e2e8f0;
+            box-shadow: 0 2px 6px rgba(15, 23, 42, 0.03);
+        }
+
+        @media (max-width: 768px) {
+            .module-hero {
+                padding: 14px 16px;
+            }
+            .module-hero h2 {
+                font-size: 1.2rem;
+            }
+            .kpi-value {
+                font-size: 1.5rem;
+            }
         }
     </style>
     """,
@@ -183,9 +349,12 @@ st.markdown(
 DB_PATH = "sigp_uls.db"
 
 
-def mostrar_logo_uls(ancho=86, centrado=False):
-    col_izq, col_cen, col_der = st.columns([1, 1, 1]) if centrado else (st.container(), None, None)
-    destino = col_cen if centrado else col_izq
+def mostrar_logo_uls(ancho=84, centrado=False):
+    if centrado:
+        _, col_cen, _ = st.columns([1.2, 1, 1.2])
+        destino = col_cen
+    else:
+        destino = st.container()
     with destino:
         try:
             st.image(LOGO_ULS_URL, width=ancho)
@@ -193,14 +362,36 @@ def mostrar_logo_uls(ancho=86, centrado=False):
             st.markdown(
                 """
                 <div style="display:inline-flex;align-items:center;justify-content:center;
-                            width:68px;height:68px;border-radius:16px;
-                            background:#0c2340;border:2px solid #7dd3fc;
-                            color:#e0f2fe;font-weight:700;font-size:1.1rem;">
+                            width:72px;height:72px;border-radius:16px;
+                            background:#091d36;border:2px solid #f59e0b;
+                            color:#ffffff;font-weight:800;font-size:1.15rem;">
                     ULS
                 </div>
                 """,
                 unsafe_allow_html=True,
             )
+
+
+def render_kpi(col, titulo, valor, subtitulo, color="blue"):
+    clase_borde = f"kpi-top-{color}"
+    col.markdown(
+        f"""
+        <div class="kpi-card {clase_borde}">
+            <div class="kpi-label">{titulo}</div>
+            <div class="kpi-value">{valor}</div>
+            <div class="kpi-sub">{subtitulo}</div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+
+def color_por_porcentaje(pct):
+    if pct >= 80:
+        return "green"
+    elif pct >= 60:
+        return "amber"
+    return "red"
 
 
 def get_conn():
@@ -229,10 +420,29 @@ def registrar_auditoria(conn, usuario, rol, subsistema, accion, detalle):
 
 def etiqueta_semaforo(valor):
     if valor >= 80:
-        return "🔵 Óptimo (>= 80%)"
+        return "🟢 Óptimo (>= 80%)"
     elif valor >= 60:
-        return "🩵 Atención (60%–79%)"
+        return "🟡 Atención (60%–79%)"
     return "🔴 Crítico (< 60%)"
+
+
+def formatear_estado_badge(estado):
+    mapa = {
+        "Cerrada": "🟢 Cerrada",
+        "En gestión": "🟡 En gestión",
+        "Registrada": "🔵 Registrada",
+    }
+    return mapa.get(estado, estado)
+
+
+def formatear_criticidad_badge(crit):
+    mapa = {
+        "Crítica": "🔴 Crítica",
+        "Alta": "🟠 Alta",
+        "Media": "🟡 Media",
+        "Baja": "🟢 Baja",
+    }
+    return mapa.get(crit, crit)
 
 
 def boton_descarga_csv(df, label, filename, key):
@@ -441,82 +651,91 @@ USUARIOS_PRUEBA = {
         "clave": "rrhh123",
         "nombre": "Encargada de Recursos Humanos",
         "rol": "Encargada RR.HH. (Solo lectura y descarga)",
+        "etiqueta_corta": "RR.HH. · Supervisión y Reportes",
     },
     "prevencion@uls.cl": {
         "clave": "admin123",
         "nombre": "Encargada Prevención de Riesgos",
         "rol": "Encargada Prevención (Edición y control)",
+        "etiqueta_corta": "Prevención · Control S3/S3*",
     },
     "jefatura@uls.cl": {
         "clave": "jefatura123",
         "nombre": "Jefatura de Unidad Operativa",
         "rol": "Jefatura Unidad (Edición operativa)",
+        "etiqueta_corta": "Jefatura · Gestión S1",
     },
 }
 
 if "sesion" not in st.session_state:
     st.session_state.sesion = None
 
+
+def iniciar_sesion_usuario(correo_str):
+    user = USUARIOS_PRUEBA[correo_str]
+    st.session_state.sesion = {"correo": correo_str, **user}
+    conn = get_conn()
+    registrar_auditoria(conn, correo_str, user["rol"], "S3*", "LOGIN_EXITOSO", "Inicio de sesión")
+    conn.close()
+    st.rerun()
+
+
+# ==============================================================================
+# PANTALLA DE INICIO DE SESIÓN DIRECTA Y ESTÉTICA
+# ==============================================================================
 if st.session_state.sesion is None:
     with st.sidebar:
-        mostrar_logo_uls(ancho=76, centrado=False)
+        mostrar_logo_uls(ancho=78, centrado=False)
         st.markdown("### Universidad de La Serena")
-        st.caption("SIGP · Gestión Preventiva")
-        st.info("Inicie sesión en el panel central para acceder a los módulos del sistema.")
+        st.caption("SIGP · Departamento de Prevención de Riesgos")
+        st.divider()
+        st.info("Seleccione un perfil en el panel central o ingrese sus credenciales institucionales de prueba.")
 
-    _, col_centro, _ = st.columns([1, 1.35, 1])
+    _, col_centro, _ = st.columns([0.8, 1.6, 0.8])
     with col_centro:
         st.markdown(
             """
-            <div class="login-card-header">
-                <div style="font-size:0.8rem;letter-spacing:1px;text-transform:uppercase;color:#bae6fd;">
-                    Universidad de La Serena
-                </div>
-                <h2>SIGP · Prevención de Riesgos</h2>
-                <p>Acceso al Sistema de Información para la Gestión Preventiva</p>
+            <div class="login-banner">
+                <div class="uni-tag">Universidad de La Serena · Chile</div>
+                <h2>SIGP · Gestión Preventiva</h2>
+                <p>Plataforma de seguimiento preventivo, capacitaciones, alertas críticas y trazabilidad</p>
             </div>
             """,
             unsafe_allow_html=True,
         )
         with st.container(border=True):
-            mostrar_logo_uls(ancho=88, centrado=True)
+            mostrar_logo_uls(ancho=84, centrado=True)
 
-            perfil_rapido = st.selectbox(
-                "Autocompletar cuenta de prueba",
-                [
-                    "Encargada RR.HH. (rrhh@uls.cl)",
-                    "Encargada Prevención (prevencion@uls.cl)",
-                    "Jefatura Unidad S1 (jefatura@uls.cl)",
-                ],
-            )
-            correo_def = (
-                "rrhh@uls.cl"
-                if "RR.HH." in perfil_rapido
-                else "prevencion@uls.cl"
-                if "Prevención" in perfil_rapido
-                else "jefatura@uls.cl"
-            )
-            clave_def = USUARIOS_PRUEBA[correo_def]["clave"]
+            st.markdown("##### Acceso rápido por perfil encargado")
+            b1, b2, b3 = st.columns(3)
+            if b1.button("👩‍💼 Encargada RR.HH.", use_container_width=True, help="Vista ejecutiva y descarga de reportes"):
+                iniciar_sesion_usuario("rrhh@uls.cl")
+            if b2.button("🦺 Prevención ULS", use_container_width=True, help="Control integral, edición y auditoría"):
+                iniciar_sesion_usuario("prevencion@uls.cl")
+            if b3.button("🏛️ Jefatura Unidad", use_container_width=True, help="Registro operativo de hallazgos y cursos"):
+                iniciar_sesion_usuario("jefatura@uls.cl")
 
+            st.divider()
+            st.markdown("##### O ingresar con credenciales")
             with st.form("form_login_principal"):
-                correo = st.text_input("Correo institucional", value=correo_def)
-                clave = st.text_input("Contraseña", type="password", value=clave_def)
-                entrar = st.form_submit_button("Iniciar sesión", type="primary", use_container_width=True)
+                correo = st.text_input("Correo institucional", value="rrhh@uls.cl")
+                clave = st.text_input("Contraseña", type="password", value="rrhh123")
+                entrar = st.form_submit_button("Ingresar al sistema", type="primary", use_container_width=True)
 
             if entrar:
-                user = USUARIOS_PRUEBA.get(correo.strip().lower())
+                correo_limpio = correo.strip().lower()
+                user = USUARIOS_PRUEBA.get(correo_limpio)
                 if user and user["clave"] == clave:
-                    st.session_state.sesion = {"correo": correo.strip().lower(), **user}
-                    conn = get_conn()
-                    registrar_auditoria(conn, correo.strip().lower(), user["rol"], "S3*", "LOGIN_EXITOSO", "Inicio de sesión")
-                    conn.close()
-                    st.rerun()
+                    iniciar_sesion_usuario(correo_limpio)
                 else:
-                    st.error("Credenciales inválidas. Revise los datos ingresados.")
+                    st.error("Credenciales inválidas. Verifique el correo y contraseña de prueba.")
 
-            st.caption("Datos sintéticos y anonimizados para fines académicos.")
+            st.caption("Entorno académico · Registros 100% sintéticos y anonimizados.")
     st.stop()
 
+# ==============================================================================
+# SESIÓN ACTIVA: BARRA LATERAL + ENCABEZADO SUPERIOR INSTITUCIONAL
+# ==============================================================================
 s = st.session_state.sesion
 rol_actual = s["rol"]
 usuario_actual = s["correo"]
@@ -525,7 +744,7 @@ puede_editar = "RR.HH." not in rol_actual
 with st.sidebar:
     mostrar_logo_uls(ancho=76, centrado=False)
     st.markdown("### Universidad de La Serena")
-    st.caption("SIGP · Datos anonimizados")
+    st.caption("SIGP · Prevención de Riesgos")
     st.divider()
 
     opciones_menu = [
@@ -536,31 +755,37 @@ with st.sidebar:
         "Auditoría y Trazabilidad",
     ]
     indice_defecto = 0 if "RR.HH." in rol_actual else 1
-    menu = st.radio("Módulos", opciones_menu, index=indice_defecto)
+    menu = st.radio("Navegación", opciones_menu, index=indice_defecto)
 
     st.divider()
+    st.caption(f"Conectado como:\n**{s['nombre']}**")
     if st.button("Cerrar sesión", key="btn_cerrar_sesion_sidebar", use_container_width=True):
         st.session_state.sesion = None
         st.rerun()
 
-col_esquina_izq, col_esquina_der = st.columns([3.5, 1.5])
-with col_esquina_izq:
+# Barra superior con identidad ULS y usuario en la esquina superior derecha
+col_top_izq, col_top_der = st.columns([4.2, 0.8])
+with col_top_izq:
+    clase_pill = "role-pill-ro" if not puede_editar else "role-pill-rw"
+    texto_permiso = "Solo lectura y descarga" if not puede_editar else "Edición habilitada"
     st.markdown(
         f"""
-        <div class="barra-superior-usuario">
-            <div class="marca-header">
-                <span>🛡️ SIGP · ULS</span>
-                <span class="badge-celeste">Gestión Preventiva</span>
+        <div class="topbar-uls">
+            <div class="topbar-left">
+                <div>
+                    <div class="topbar-title">🛡️ SIGP · Universidad de La Serena</div>
+                    <div class="topbar-sub">Sistema de Información para la Gestión Preventiva</div>
+                </div>
             </div>
-            <div class="badge-celeste">
-                👤 {s['nombre']} · {rol_actual}
+            <div class="topbar-right">
+                <span class="{clase_pill}">{texto_permiso}</span>
+                <span class="user-pill">👤 {s['nombre']} ({usuario_actual})</span>
             </div>
         </div>
         """,
         unsafe_allow_html=True,
     )
-with col_esquina_der:
-    st.caption(f"Sesión activa: `{usuario_actual}`")
+with col_top_der:
     if st.button("Salir", key="btn_salir_esquina", use_container_width=True):
         st.session_state.sesion = None
         st.rerun()
@@ -574,12 +799,16 @@ audit_df = pd.read_sql("SELECT * FROM log_auditoria ORDER BY id_log DESC", conn)
 
 hoy_str = date.today().strftime("%Y-%m-%d")
 
+# ==============================================================================
+# MÓDULO 1: PANEL RR.HH.
+# ==============================================================================
 if menu == "Panel RR.HH.":
     st.markdown(
         """
-        <div class="bloque-titulo">
+        <div class="module-hero">
+            <div class="module-hero-tag">Vista Ejecutiva · Recursos Humanos</div>
             <h2>Panel RR.HH.</h2>
-            <p>Resumen ejecutivo de cobertura preventiva, formación del personal, medidas abiertas y alertas críticas</p>
+            <p>Monitoreo claro de cobertura de capacitación, aprobación efectiva, medidas abiertas y alertas críticas por campus</p>
         </div>
         """,
         unsafe_allow_html=True,
@@ -587,10 +816,10 @@ if menu == "Panel RR.HH.":
 
     c_f1, c_f2 = st.columns(2)
     with c_f1:
-        periodo_rrhh = st.selectbox("Período", ["Todos los períodos", "2026-S1", "2026-S2"], key="p_rrhh")
+        periodo_rrhh = st.selectbox("Período académico", ["Todos los períodos", "2026-S1", "2026-S2"], key="p_rrhh")
     with c_f2:
         campus_lista = ["Todos los campus"] + unidades_df["campus"].tolist()
-        campus_rrhh = st.selectbox("Campus", campus_lista, key="c_rrhh")
+        campus_rrhh = st.selectbox("Campus o dependencia", campus_lista, key="c_rrhh")
 
     m_r = medidas_df.merge(unidades_df[["id_unidad", "campus", "nombre_unidad", "dotacion_ref"]], on="id_unidad", how="left")
     c_r = cap_df.merge(unidades_df[["id_unidad", "campus", "nombre_unidad", "dotacion_ref"]], on="id_unidad", how="left")
@@ -617,16 +846,16 @@ if menu == "Panel RR.HH.":
     vencidas_rrhh = len(m_r[(m_r["estado"] != "Cerrada") & (m_r["fecha_limite"] < hoy_str)])
 
     r1, r2, r3, r4 = st.columns(4)
-    r1.metric("Cobertura de Capacitación", f"{cobertura_pct:.1f}%", f"{asis_total} de {conv_total} convocados")
-    r2.metric("Aprobación Efectiva", f"{aprobacion_pct:.1f}%", f"{aprob_total} de {eval_total} evaluados")
-    r3.metric("Medidas Abiertas", str(medidas_abiertas), f"{vencidas_rrhh} vencidas")
-    r4.metric("Alertas Críticas Pendientes", str(criticas_pendientes), "Escalamiento a dirección")
+    render_kpi(r1, "Cobertura Capacitación", f"{cobertura_pct:.1f}%", f"{asis_total} de {conv_total} convocados", color_por_porcentaje(cobertura_pct))
+    render_kpi(r2, "Aprobación Efectiva", f"{aprobacion_pct:.1f}%", f"{aprob_total} de {eval_total} evaluados", color_por_porcentaje(aprobacion_pct))
+    render_kpi(r3, "Medidas Abiertas", str(medidas_abiertas), f"{vencidas_rrhh} con plazo vencido", "amber" if medidas_abiertas > 0 else "green")
+    render_kpi(r4, "Alertas Críticas", str(criticas_pendientes), "Escaladas a dirección", "red" if criticas_pendientes > 0 else "green")
 
     if criticas_pendientes > 0:
         st.markdown(
             f"""
-            <div class="alerta-critica">
-                <strong>Atención RR.HH.:</strong> Existen <strong>{criticas_pendientes}</strong> medida(s) de criticidad <strong>Crítica</strong> aún sin cerrar en el filtro actual.
+            <div class="banner-critico">
+                🚨 <strong>Atención RR.HH.:</strong> Existen <strong>{criticas_pendientes}</strong> medida(s) de criticidad <strong>Crítica</strong> sin cerrar en el filtro seleccionado.
             </div>
             """,
             unsafe_allow_html=True,
@@ -634,8 +863,8 @@ if menu == "Panel RR.HH.":
     else:
         st.markdown(
             """
-            <div class="estado-ok">
-                <strong>Sin alertas críticas abiertas</strong> en la selección actual.
+            <div class="banner-ok">
+                ✅ <strong>Sin alertas críticas pendientes</strong> en la selección actual.
             </div>
             """,
             unsafe_allow_html=True,
@@ -644,8 +873,8 @@ if menu == "Panel RR.HH.":
     if vencidas_rrhh > 0:
         st.markdown(
             f"""
-            <div class="alerta-vencida">
-                <strong>Plazos vencidos detectados:</strong> Hay <strong>{vencidas_rrhh}</strong> medida(s) abierta(s) con fecha límite anterior a hoy ({hoy_str}).
+            <div class="banner-vencido">
+                ⏰ <strong>Plazos vencidos:</strong> Hay <strong>{vencidas_rrhh}</strong> medida(s) abierta(s) cuya fecha límite ya venció (corte: {hoy_str}).
             </div>
             """,
             unsafe_allow_html=True,
@@ -656,7 +885,7 @@ if menu == "Panel RR.HH.":
         if campus_rrhh == "Todos los campus" or u["campus"] == campus_rrhh
     ]
 
-    st.subheader("Resumen por Campus y Unidad")
+    st.subheader("Consolidado por Campus y Unidad")
     resumen_filas = []
     for u in unidades_visibles:
         u_id = u["id_unidad"]
@@ -698,22 +927,24 @@ if menu == "Panel RR.HH.":
             )
             boton_descarga_csv(alertas_rrhh_df, "⬇️ Descargar alertas críticas (CSV)", "alertas_criticas_rrhh.csv", "dl_al_rrhh")
 
-    st.subheader("Alertas Escaladas (Canal Algedónico)")
+    st.subheader("Alertas Escaladas a Dirección (Canal Algedónico)")
     if not a_r.empty:
-        st.dataframe(
-            a_r[["fecha_hora", "id_unidad", "campus", "origen_id", "nivel_riesgo", "descripcion", "estado_alerta"]],
-            use_container_width=True,
-            hide_index=True,
-        )
+        a_r_show = a_r[["fecha_hora", "id_unidad", "campus", "origen_id", "nivel_riesgo", "descripcion", "estado_alerta"]].copy()
+        a_r_show.columns = ["Fecha y Hora", "Unidad", "Campus", "Medida Origen", "Nivel", "Descripción", "Estado"]
+        st.dataframe(a_r_show, use_container_width=True, hide_index=True)
     else:
         st.info("No hay alertas registradas para este filtro.")
 
+# ==============================================================================
+# MÓDULO 2: TABLERO Y ALERTAS
+# ==============================================================================
 elif menu == "Tablero y Alertas":
     st.markdown(
         """
-        <div class="bloque-titulo">
+        <div class="module-hero">
+            <div class="module-hero-tag">Control y Monitoreo · S3 / S5</div>
             <h2>Tablero y Alertas</h2>
-            <p>Indicadores calculados en tiempo real con filtros por unidad operativa y período</p>
+            <p>Indicadores operativos calculados en tiempo real con filtros por unidad operativa y período</p>
         </div>
         """,
         unsafe_allow_html=True,
@@ -761,31 +992,31 @@ elif menu == "Tablero y Alertas":
 
     vencidas_filt = len(m_filt[(m_filt["estado"] != "Cerrada") & (m_filt["fecha_limite"] < hoy_str)])
 
-    st.caption("Umbrales: 🔵 Óptimo >= 80% | 🩵 Atención 60%–79% | 🔴 Crítico < 60%")
+    st.caption("Referencia de semaforización: 🟢 Óptimo >= 80%  |  🟡 Atención 60%–79%  |  🔴 Crítico < 60%")
 
     k1, k2, k3, k4 = st.columns(4)
-    k1.metric("Cumplimiento Actividades", f"{kpi_cumpl:.1f}%", f"{ejec}/{prog} ejecutadas")
-    k2.metric("Cobertura Capacitaciones", f"{kpi_cob:.1f}%", f"{asis}/{conv} asistentes")
-    k3.metric("Cierre Medidas Correctivas", f"{kpi_cierre:.1f}%", f"{cerradas_med}/{total_med} cerradas")
-    k4.metric("Nivel Aprobación Capacit.", f"{kpi_aprob:.1f}%", f"{aprob_sum}/{eval_sum} aprobados")
+    render_kpi(k1, "Cumplimiento Plan", f"{kpi_cumpl:.1f}%", f"{ejec} de {prog} ejecutadas", color_por_porcentaje(kpi_cumpl))
+    render_kpi(k2, "Cobertura Cursos", f"{kpi_cob:.1f}%", f"{asis} de {conv} asistentes", color_por_porcentaje(kpi_cob))
+    render_kpi(k3, "Cierre Medidas", f"{kpi_cierre:.1f}%", f"{cerradas_med} de {total_med} cerradas", color_por_porcentaje(kpi_cierre))
+    render_kpi(k4, "Aprobación Cursos", f"{kpi_aprob:.1f}%", f"{aprob_sum} de {eval_sum} aprobados", color_por_porcentaje(kpi_aprob))
 
     if vencidas_filt > 0:
         st.markdown(
             f"""
-            <div class="alerta-vencida">
-                <strong>Alerta de plazo vencido:</strong> Existen <strong>{vencidas_filt}</strong> medida(s) abierta(s) con fecha límite vencida (referencia: {hoy_str}).
+            <div class="banner-vencido">
+                ⏰ <strong>Alerta de plazo vencido:</strong> Existen <strong>{vencidas_filt}</strong> medida(s) abierta(s) con fecha límite vencida (corte: {hoy_str}).
             </div>
             """,
             unsafe_allow_html=True,
         )
 
-    st.subheader("🚨 Canal Algedónico")
+    st.subheader("🚨 Canal Algedónico (Escalamiento Crítico)")
     criticas_abiertas = m_filt[(m_filt["criticidad"] == "Crítica") & (m_filt["estado"] != "Cerrada")]
     if not criticas_abiertas.empty:
         st.markdown(
             f"""
-            <div class="alerta-critica">
-                <strong>ALERTA ALGEDÓNICA ACTIVA:</strong> {len(criticas_abiertas)} medida(s) de criticidad CRÍTICA sin cerrar. Escalamiento directo a S5.
+            <div class="banner-critico">
+                🚨 <strong>ALERTA ALGEDÓNICA ACTIVA:</strong> {len(criticas_abiertas)} medida(s) de criticidad <strong>CRÍTICA</strong> sin cerrar. Escalamiento directo a S5.
             </div>
             """,
             unsafe_allow_html=True,
@@ -793,134 +1024,170 @@ elif menu == "Tablero y Alertas":
     else:
         st.markdown(
             """
-            <div class="estado-ok">
-                <strong>Sin alertas críticas abiertas</strong> en la selección actual.
+            <div class="banner-ok">
+                ✅ <strong>Sin alertas críticas abiertas</strong> en la selección actual.
             </div>
             """,
             unsafe_allow_html=True,
         )
 
-    st.dataframe(a_filt, use_container_width=True, hide_index=True)
+    if not a_filt.empty:
+        a_show = a_filt[["fecha_hora", "id_unidad", "origen_id", "nivel_riesgo", "descripcion", "destino_s5", "estado_alerta"]].copy()
+        a_show.columns = ["Fecha y Hora", "Unidad", "Origen", "Nivel", "Descripción", "Destino", "Estado"]
+        st.dataframe(a_show, use_container_width=True, hide_index=True)
+    else:
+        st.info("No hay alertas algedónicas en este filtro.")
 
     if not puede_editar:
         boton_descarga_csv(a_filt, "⬇️ Descargar reporte de alertas (CSV)", "reporte_alertas.csv", "dl_tab_alertas")
 
-    tab_m, tab_c = st.tabs(["Medidas correctivas", "Capacitaciones"])
+    tab_m, tab_c = st.tabs(["📋 Medidas correctivas", "🎓 Capacitaciones"])
     with tab_m:
-        st.dataframe(m_filt, use_container_width=True, hide_index=True)
+        m_show = m_filt[["codigo", "id_unidad", "periodo", "hallazgo", "criticidad", "responsable_area", "fecha_limite", "estado"]].copy()
+        m_show["criticidad"] = m_show["criticidad"].apply(formatear_criticidad_badge)
+        m_show["estado"] = m_show["estado"].apply(formatear_estado_badge)
+        m_show.columns = ["Código", "Unidad", "Período", "Hallazgo", "Criticidad", "Responsable", "Fecha Límite", "Estado"]
+        st.dataframe(m_show, use_container_width=True, hide_index=True)
         if not puede_editar:
             boton_descarga_csv(m_filt, "⬇️ Descargar medidas filtradas (CSV)", "medidas_filtradas.csv", "dl_tab_med")
     with tab_c:
-        st.dataframe(c_filt, use_container_width=True, hide_index=True)
+        c_show = c_filt[["codigo", "id_unidad", "periodo", "tema", "programadas", "ejecutadas", "convocados", "asistentes", "evaluados", "aprobados"]].copy()
+        c_show.columns = ["Código", "Unidad", "Período", "Tema", "Program.", "Ejecut.", "Convoc.", "Asist.", "Eval.", "Aprob."]
+        st.dataframe(c_show, use_container_width=True, hide_index=True)
         if not puede_editar:
             boton_descarga_csv(c_filt, "⬇️ Descargar capacitaciones filtradas (CSV)", "capacitaciones_filtradas.csv", "dl_tab_cap")
 
+# ==============================================================================
+# MÓDULO 3: MEDIDAS CORRECTIVAS
+# ==============================================================================
 elif menu == "Medidas Correctivas":
     st.markdown(
         """
-        <div class="bloque-titulo">
+        <div class="module-hero">
+            <div class="module-hero-tag">Gestión Operativa · Flujo S1</div>
             <h2>Medidas Correctivas</h2>
-            <p>Registro con validación de reglas de negocio, gestión del estado y cierre con evidencia</p>
+            <p>Registro con validación de reglas de negocio, seguimiento del estado y cierre con evidencia verificable</p>
         </div>
         """,
         unsafe_allow_html=True,
     )
 
     if puede_editar:
-        st.subheader("1. Registrar nueva medida correctiva")
-        with st.form("form_nueva_medida", clear_on_submit=False):
-            c1, c2, c3 = st.columns(3)
-            codigo = c1.text_input("Código*", placeholder="MC-2026-16")
-            id_unidad = c2.selectbox("Unidad operativa*", unidades_df["id_unidad"].tolist())
-            periodo = c3.selectbox("Período*", ["2026-S1", "2026-S2"])
+        with st.expander("➕ Registrar nueva medida correctiva", expanded=True):
+            with st.form("form_nueva_medida", clear_on_submit=False):
+                c1, c2, c3 = st.columns(3)
+                codigo = c1.text_input("Código*", placeholder="MC-2026-16")
+                id_unidad = c2.selectbox("Unidad operativa*", unidades_df["id_unidad"].tolist())
+                periodo = c3.selectbox("Período*", ["2026-S1", "2026-S2"])
 
-            hallazgo = st.text_input("Descripción del hallazgo / condición detectada*")
-            c4, c5 = st.columns(2)
-            criticidad = c4.selectbox("Criticidad*", ["Baja", "Media", "Alta", "Crítica"])
-            responsable = c5.text_input("Área responsable*", value="Mantención")
-            fecha_limite = st.date_input("Fecha límite de cierre*", value=date(2026, 12, 20))
+                hallazgo = st.text_input("Descripción del hallazgo / condición detectada*")
+                c4, c5, c6 = st.columns(3)
+                criticidad = c4.selectbox("Criticidad*", ["Baja", "Media", "Alta", "Crítica"])
+                responsable = c5.text_input("Área responsable*", value="Mantención")
+                fecha_limite = c6.date_input("Fecha límite de cierre*", value=date(2026, 12, 20))
 
-            enviar = st.form_submit_button("Registrar medida", type="primary")
+                enviar = st.form_submit_button("Registrar medida", type="primary")
 
-            if enviar:
-                errores = []
-                if not codigo.strip():
-                    errores.append("El código es obligatorio.")
-                if len(hallazgo.strip()) < 8:
-                    errores.append("El hallazgo debe tener al menos 8 caracteres.")
-                if not responsable.strip():
-                    errores.append("El responsable es obligatorio.")
+                if enviar:
+                    errores = []
+                    if not codigo.strip():
+                        errores.append("El código es obligatorio.")
+                    if len(hallazgo.strip()) < 8:
+                        errores.append("El hallazgo debe tener al menos 8 caracteres.")
+                    if not responsable.strip():
+                        errores.append("El responsable es obligatorio.")
 
-                if errores:
-                    for err in errores:
-                        st.error(f"Validación fallida: {err}")
-                    registrar_auditoria(conn, usuario_actual, rol_actual, "S3*", "ERROR_VALIDACION", "; ".join(errores))
-                else:
-                    alerta_flag = 1 if criticidad == "Crítica" else 0
-                    try:
-                        conn.execute(
-                            """
-                            INSERT INTO medidas_correctivas (
-                                codigo, id_unidad, periodo, hallazgo, criticidad,
-                                responsable_area, fecha_limite, estado, alerta_algedonica
-                            ) VALUES (?, ?, ?, ?, ?, ?, ?, 'Registrada', ?)
-                            """,
-                            (
-                                codigo.strip(),
-                                id_unidad,
-                                periodo,
-                                hallazgo.strip(),
-                                criticidad,
-                                responsable.strip(),
-                                fecha_limite.strftime("%Y-%m-%d"),
-                                alerta_flag,
-                            ),
-                        )
-                        if alerta_flag == 1:
+                    if errores:
+                        for err in errores:
+                            st.error(f"Validación fallida: {err}")
+                        registrar_auditoria(conn, usuario_actual, rol_actual, "S3*", "ERROR_VALIDACION", "; ".join(errores))
+                    else:
+                        alerta_flag = 1 if criticidad == "Crítica" else 0
+                        try:
                             conn.execute(
                                 """
-                                INSERT INTO alertas_algedonicas (
-                                    fecha_hora, id_unidad, origen_id, nivel_riesgo, descripcion, destino_s5
-                                ) VALUES (?, ?, ?, 'Crítica', ?, 'Vicerrectoría / RR.HH. (S5)')
+                                INSERT INTO medidas_correctivas (
+                                    codigo, id_unidad, periodo, hallazgo, criticidad,
+                                    responsable_area, fecha_limite, estado, alerta_algedonica
+                                ) VALUES (?, ?, ?, ?, ?, ?, ?, 'Registrada', ?)
                                 """,
                                 (
-                                    datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
-                                    id_unidad,
                                     codigo.strip(),
+                                    id_unidad,
+                                    periodo,
                                     hallazgo.strip(),
+                                    criticidad,
+                                    responsable.strip(),
+                                    fecha_limite.strftime("%Y-%m-%d"),
+                                    alerta_flag,
                                 ),
                             )
-                        conn.commit()
-                        registrar_auditoria(
-                            conn,
-                            usuario_actual,
-                            rol_actual,
-                            "S3*",
-                            "CREAR_MEDIDA",
-                            f"Medida {codigo.strip()} registrada en {id_unidad} (criticidad: {criticidad})",
-                        )
-                        st.success(f"Medida {codigo.strip()} registrada correctamente.")
-                        if alerta_flag == 1:
-                            st.warning("Criticidad CRÍTICA detectada: se escaló alerta algedónica hacia S5.")
-                    except sqlite3.IntegrityError:
-                        st.error("Ya existe una medida con ese código. Ingrese un código único.")
-        st.divider()
+                            if alerta_flag == 1:
+                                conn.execute(
+                                    """
+                                    INSERT INTO alertas_algedonicas (
+                                        fecha_hora, id_unidad, origen_id, nivel_riesgo, descripcion, destino_s5
+                                    ) VALUES (?, ?, ?, 'Crítica', ?, 'Vicerrectoría / RR.HH. (S5)')
+                                    """,
+                                    (
+                                        datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+                                        id_unidad,
+                                        codigo.strip(),
+                                        hallazgo.strip(),
+                                    ),
+                                )
+                            conn.commit()
+                            registrar_auditoria(
+                                conn,
+                                usuario_actual,
+                                rol_actual,
+                                "S3*",
+                                "CREAR_MEDIDA",
+                                f"Medida {codigo.strip()} registrada en {id_unidad} (criticidad: {criticidad})",
+                            )
+                            st.success(f"Medida {codigo.strip()} registrada correctamente.")
+                            if alerta_flag == 1:
+                                st.warning("Criticidad CRÍTICA detectada: se escaló alerta algedónica hacia S5.")
+                        except sqlite3.IntegrityError:
+                            st.error("Ya existe una medida con ese código. Ingrese un código único.")
 
-    st.subheader("Listado y seguimiento de medidas")
+    st.subheader("Listado de medidas correctivas")
     medidas_actual = pd.read_sql("SELECT * FROM medidas_correctivas ORDER BY id_medida DESC", conn)
-    st.dataframe(medidas_actual, use_container_width=True, hide_index=True)
+
+    col_busq, col_est_f = st.columns([2, 1])
+    with col_busq:
+        filtro_texto = st.text_input("Buscar por código, unidad o hallazgo", placeholder="Ej. CID-02, ventilación, MC-2026...")
+    with col_est_f:
+        filtro_est = st.selectbox("Filtrar por estado", ["Todos", "Registrada", "En gestión", "Cerrada"])
+
+    med_vista = medidas_actual.copy()
+    if filtro_texto.strip():
+        q = filtro_texto.strip().lower()
+        med_vista = med_vista[
+            med_vista["codigo"].str.lower().str.contains(q)
+            | med_vista["id_unidad"].str.lower().str.contains(q)
+            | med_vista["hallazgo"].str.lower().str.contains(q)
+        ]
+    if filtro_est != "Todos":
+        med_vista = med_vista[med_vista["estado"] == filtro_est]
+
+    med_tabla = med_vista[["codigo", "id_unidad", "periodo", "hallazgo", "criticidad", "responsable_area", "fecha_limite", "estado", "evidencia_cierre"]].copy()
+    med_tabla["criticidad"] = med_tabla["criticidad"].apply(formatear_criticidad_badge)
+    med_tabla["estado"] = med_tabla["estado"].apply(formatear_estado_badge)
+    med_tabla.columns = ["Código", "Unidad", "Período", "Hallazgo", "Criticidad", "Responsable", "Fecha Límite", "Estado", "Evidencia"]
+    st.dataframe(med_tabla, use_container_width=True, hide_index=True)
 
     if not puede_editar:
-        boton_descarga_csv(medidas_actual, "⬇️ Descargar tabla de medidas correctivas (CSV)", "medidas_correctivas.csv", "dl_med_solo_lectura")
+        boton_descarga_csv(med_vista, "⬇️ Descargar tabla de medidas correctivas (CSV)", "medidas_correctivas.csv", "dl_med_solo_lectura")
     elif not medidas_actual.empty:
         st.divider()
-        st.subheader("2. Actualizar estado y cierre de medidas")
+        st.subheader("Actualizar estado y cierre")
         with st.form("form_estado_medida"):
             col_e1, col_e2 = st.columns(2)
             cod_sel = col_e1.selectbox("Medida a actualizar", medidas_actual["codigo"].tolist())
             nuevo_estado = col_e2.selectbox("Nuevo estado", ["Registrada", "En gestión", "Cerrada"])
             evidencia = st.text_input("Evidencia de cierre (obligatoria al cerrar, mín. 5 caracteres)")
-            btn_estado = st.form_submit_button("Guardar cambio de estado")
+            btn_estado = st.form_submit_button("Guardar cambio de estado", type="primary")
 
         if btn_estado:
             if nuevo_estado == "Cerrada" and len(evidencia.strip()) < 5:
@@ -946,102 +1213,112 @@ elif menu == "Medidas Correctivas":
                 )
                 st.success(f"Estado de {cod_sel} actualizado a '{nuevo_estado}'.")
 
+# ==============================================================================
+# MÓDULO 4: CAPACITACIONES
+# ==============================================================================
 elif menu == "Capacitaciones":
     st.markdown(
         """
-        <div class="bloque-titulo">
+        <div class="module-hero">
+            <div class="module-hero-tag">Formación y Aprendizaje · S1 / S3*</div>
             <h2>Capacitaciones</h2>
-            <p>Registro de asistencia y resultados de evaluación post-capacitación</p>
+            <p>Registro de asistencia y validación de aprendizaje mediante evaluación post-capacitación</p>
         </div>
         """,
         unsafe_allow_html=True,
     )
 
     if puede_editar:
-        with st.form("form_cap"):
-            c1, c2, c3 = st.columns(3)
-            cod_cap = c1.text_input("Código capacitación*", placeholder="CAP-2026-11")
-            uid_cap = c2.selectbox("Unidad*", unidades_df["id_unidad"].tolist())
-            per_cap = c3.selectbox("Período*", ["2026-S1", "2026-S2"])
-            tema = st.text_input("Tema de capacitación*")
+        with st.expander("➕ Registrar nueva capacitación", expanded=True):
+            with st.form("form_cap"):
+                c1, c2, c3 = st.columns(3)
+                cod_cap = c1.text_input("Código capacitación*", placeholder="CAP-2026-11")
+                uid_cap = c2.selectbox("Unidad*", unidades_df["id_unidad"].tolist())
+                per_cap = c3.selectbox("Período*", ["2026-S1", "2026-S2"])
+                tema = st.text_input("Tema de capacitación*")
 
-            n1, n2, n3 = st.columns(3)
-            programadas = n1.number_input("Actividades programadas", min_value=1, value=2)
-            ejecutadas = n2.number_input("Actividades ejecutadas", min_value=0, value=2)
-            convocados = n3.number_input("Funcionarios convocados", min_value=1, value=30)
+                n1, n2, n3 = st.columns(3)
+                programadas = n1.number_input("Actividades programadas", min_value=1, value=2)
+                ejecutadas = n2.number_input("Actividades ejecutadas", min_value=0, value=2)
+                convocados = n3.number_input("Funcionarios convocados", min_value=1, value=30)
 
-            n4, n5, n6 = st.columns(3)
-            asistentes = n4.number_input("Asistentes registrados", min_value=0, value=25)
-            evaluados = n5.number_input("Evaluados post-capacitación", min_value=0, value=25)
-            aprobados = n6.number_input("Aprobados", min_value=0, value=22)
+                n4, n5, n6 = st.columns(3)
+                asistentes = n4.number_input("Asistentes registrados", min_value=0, value=25)
+                evaluados = n5.number_input("Evaluados post-capacitación", min_value=0, value=25)
+                aprobados = n6.number_input("Aprobados", min_value=0, value=22)
 
-            guardar_cap = st.form_submit_button("Guardar capacitación", type="primary")
+                guardar_cap = st.form_submit_button("Guardar capacitación", type="primary")
 
-            if guardar_cap:
-                if not cod_cap.strip() or not tema.strip():
-                    st.error("Debe completar código y tema.")
-                elif ejecutadas > programadas:
-                    st.error("Las actividades ejecutadas no pueden superar las programadas.")
-                elif asistentes > convocados:
-                    st.error("Los asistentes no pueden superar los convocados.")
-                elif aprobados > evaluados or evaluados > asistentes:
-                    st.error("Revise la coherencia entre asistentes, evaluados y aprobados.")
-                else:
-                    try:
-                        conn.execute(
-                            """
-                            INSERT INTO capacitaciones (
-                                codigo, id_unidad, periodo, tema, programadas, ejecutadas,
-                                convocados, asistentes, evaluados, aprobados
-                            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                            """,
-                            (
-                                cod_cap.strip(),
-                                uid_cap,
-                                per_cap,
-                                tema.strip(),
-                                programadas,
-                                ejecutadas,
-                                convocados,
-                                asistentes,
-                                evaluados,
-                                aprobados,
-                            ),
-                        )
-                        conn.commit()
-                        registrar_auditoria(
-                            conn,
-                            usuario_actual,
-                            rol_actual,
-                            "S3*",
-                            "REGISTRAR_CAPACITACION",
-                            f"{cod_cap.strip()} registrada en {uid_cap} ({aprobados}/{evaluados} aprobados)",
-                        )
-                        st.success("Capacitación y evaluación registradas.")
-                    except sqlite3.IntegrityError:
-                        st.error("Ese código de capacitación ya existe.")
-        st.divider()
+                if guardar_cap:
+                    if not cod_cap.strip() or not tema.strip():
+                        st.error("Debe completar código y tema.")
+                    elif ejecutadas > programadas:
+                        st.error("Las actividades ejecutadas no pueden superar las programadas.")
+                    elif asistentes > convocados:
+                        st.error("Los asistentes no pueden superar los convocados.")
+                    elif aprobados > evaluados or evaluados > asistentes:
+                        st.error("Revise la coherencia entre asistentes, evaluados y aprobados.")
+                    else:
+                        try:
+                            conn.execute(
+                                """
+                                INSERT INTO capacitaciones (
+                                    codigo, id_unidad, periodo, tema, programadas, ejecutadas,
+                                    convocados, asistentes, evaluados, aprobados
+                                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                                """,
+                                (
+                                    cod_cap.strip(),
+                                    uid_cap,
+                                    per_cap,
+                                    tema.strip(),
+                                    programadas,
+                                    ejecutadas,
+                                    convocados,
+                                    asistentes,
+                                    evaluados,
+                                    aprobados,
+                                ),
+                            )
+                            conn.commit()
+                            registrar_auditoria(
+                                conn,
+                                usuario_actual,
+                                rol_actual,
+                                "S3*",
+                                "REGISTRAR_CAPACITACION",
+                                f"{cod_cap.strip()} registrada en {uid_cap} ({aprobados}/{evaluados} aprobados)",
+                            )
+                            st.success("Capacitación y evaluación registradas.")
+                        except sqlite3.IntegrityError:
+                            st.error("Ese código de capacitación ya existe.")
 
     cap_actual = pd.read_sql("SELECT * FROM capacitaciones ORDER BY id_cap DESC", conn)
-    st.dataframe(cap_actual, use_container_width=True, hide_index=True)
+    cap_tabla = cap_actual[["codigo", "id_unidad", "periodo", "tema", "programadas", "ejecutadas", "convocados", "asistentes", "evaluados", "aprobados"]].copy()
+    cap_tabla.columns = ["Código", "Unidad", "Período", "Tema", "Program.", "Ejecut.", "Convoc.", "Asist.", "Eval.", "Aprob."]
+    st.dataframe(cap_tabla, use_container_width=True, hide_index=True)
 
     if not puede_editar:
         boton_descarga_csv(cap_actual, "⬇️ Descargar tabla de capacitaciones (CSV)", "capacitaciones.csv", "dl_cap_solo_lectura")
 
+# ==============================================================================
+# MÓDULO 5: AUDITORÍA Y TRAZABILIDAD
+# ==============================================================================
 elif menu == "Auditoría y Trazabilidad":
     st.markdown(
         """
-        <div class="bloque-titulo">
+        <div class="module-hero">
+            <div class="module-hero-tag">Control Independiente y Privacidad · S3*</div>
             <h2>Auditoría y Trazabilidad</h2>
-            <p>Bitácora de eventos, control de demostración y resguardo de privacidad</p>
+            <p>Bitácora inmutable de acciones, control de datos de demostración y resguardo de privacidad</p>
         </div>
         """,
         unsafe_allow_html=True,
     )
-    st.markdown(
-        "- **Anonimización:** Se emplean códigos de unidad y cifras consolidadas sin RUT ni datos sensibles.\n"
-        "- **Trazabilidad:** Cada inicio de sesión, intento inválido, creación o cambio de estado queda registrado."
-    )
+
+    c_info1, c_info2 = st.columns(2)
+    c_info1.info("🔒 **Privacidad y Anonimización:** Se utilizan códigos institucionales y cifras consolidadas sin RUT ni datos sensibles.")
+    c_info2.info("🧾 **Trazabilidad S3*:** Cada inicio de sesión, intento inválido, registro o cambio de estado queda auditado.")
 
     if puede_editar:
         if st.button("🔄 Restaurar datos de demostración (25 registros originales)"):
@@ -1049,7 +1326,9 @@ elif menu == "Auditoría y Trazabilidad":
             st.success("Datos de demostración restaurados correctamente.")
             audit_df = pd.read_sql("SELECT * FROM log_auditoria ORDER BY id_log DESC", conn)
 
-    st.dataframe(audit_df, use_container_width=True, hide_index=True)
+    audit_show = audit_df[["fecha_hora", "usuario", "rol", "subsistema", "accion", "detalle"]].copy()
+    audit_show.columns = ["Fecha y Hora", "Usuario", "Rol", "Subsistema", "Acción", "Detalle"]
+    st.dataframe(audit_show, use_container_width=True, hide_index=True)
 
     if not puede_editar:
         boton_descarga_csv(audit_df, "⬇️ Descargar bitácora de auditoría (CSV)", "log_auditoria.csv", "dl_aud_solo_lectura")
