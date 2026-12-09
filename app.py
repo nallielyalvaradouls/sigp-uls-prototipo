@@ -1,4 +1,4 @@
-﻿import sqlite3
+import sqlite3
 from datetime import date, datetime
 import pandas as pd
 import streamlit as st
@@ -11,6 +11,7 @@ st.set_page_config(
 )
 
 LOGO_ULS_URL = "https://commons.wikimedia.org/wiki/Special:FilePath/Nuevo%20logo%20de%20la%20ULS.png"
+DB_PATH = "sigp_uls.db"
 
 st.markdown(
     """
@@ -18,7 +19,7 @@ st.markdown(
         @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
 
         html, body, [class*="css"] {
-            font-family: 'Plus+Jakarta+Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+            font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
         }
 
         .stApp {
@@ -333,8 +334,6 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-DB_PATH = "sigp_uls.db"
-
 
 def mostrar_logo_uls(ancho=84, centrado=False):
     if centrado:
@@ -392,6 +391,7 @@ def etiqueta_semaforo(valor):
 def get_conn():
     conn = sqlite3.connect(DB_PATH, check_same_thread=False)
     conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA foreign_keys = ON;")
     return conn
 
 
@@ -711,6 +711,26 @@ USUARIOS_PRUEBA = {
 
 if "sesion" not in st.session_state:
     st.session_state.sesion = None
+if "flash_msg" not in st.session_state:
+    st.session_state.flash_msg = None
+
+
+def set_flash(tipo, texto):
+    st.session_state.flash_msg = (tipo, texto)
+
+
+def mostrar_flash():
+    if st.session_state.flash_msg:
+        tipo, texto = st.session_state.flash_msg
+        if tipo == "success":
+            st.success(texto)
+        elif tipo == "warning":
+            st.warning(texto)
+        elif tipo == "error":
+            st.error(texto)
+        else:
+            st.info(texto)
+        st.session_state.flash_msg = None
 
 
 def iniciar_sesion_usuario(correo_str):
@@ -719,6 +739,16 @@ def iniciar_sesion_usuario(correo_str):
     conn = get_conn()
     registrar_auditoria(conn, correo_str, user["rol"], "S3*", "LOGIN_EXITOSO", "Inicio de sesión")
     conn.close()
+    st.rerun()
+
+
+def cerrar_sesion_usuario():
+    ses = st.session_state.get("sesion")
+    if ses:
+        conn = get_conn()
+        registrar_auditoria(conn, ses["correo"], ses["rol"], "S3*", "LOGOUT", "Cierre de sesión")
+        conn.close()
+    st.session_state.sesion = None
     st.rerun()
 
 
@@ -767,6 +797,16 @@ if st.session_state.sesion is None:
                 if user and user["clave"] == clave:
                     iniciar_sesion_usuario(correo_limpio)
                 else:
+                    conn = get_conn()
+                    registrar_auditoria(
+                        conn,
+                        correo_limpio or "desconocido",
+                        "Sin rol",
+                        "S3*",
+                        "LOGIN_FALLIDO",
+                        "Intento de inicio de sesión con credenciales inválidas",
+                    )
+                    conn.close()
                     st.error("Credenciales inválidas. Verifique el correo y contraseña de prueba.")
 
             st.caption("Entorno académico · Registros 100% sintéticos y anonimizados.")
@@ -776,6 +816,7 @@ s = st.session_state.sesion
 rol_actual = s["rol"]
 usuario_actual = s["correo"]
 puede_editar = "RR.HH." not in rol_actual
+puede_reiniciar_demo = "Encargada Prevención" in rol_actual
 
 with st.sidebar:
     mostrar_logo_uls(ancho=76, centrado=False)
@@ -797,8 +838,7 @@ with st.sidebar:
     st.divider()
     st.caption(f"Conectado como:\n**{s['nombre']}**")
     if st.button("Cerrar sesión", key="btn_cerrar_sesion_sidebar", use_container_width=True):
-        st.session_state.sesion = None
-        st.rerun()
+        cerrar_sesion_usuario()
 
 col_top_izq, col_top_der = st.columns([4.2, 0.8])
 with col_top_izq:
@@ -823,8 +863,9 @@ with col_top_izq:
     )
 with col_top_der:
     if st.button("Salir", key="btn_salir_esquina", use_container_width=True):
-        st.session_state.sesion = None
-        st.rerun()
+        cerrar_sesion_usuario()
+
+mostrar_flash()
 
 conn = get_conn()
 unidades_df = pd.read_sql("SELECT * FROM unidades_s1", conn)
@@ -1130,59 +1171,60 @@ elif menu == "Actividades Preventivas":
 
                 desc_act = st.text_input("Descripción de la actividad preventiva*")
                 c4, c5 = st.columns(2)
-                f_prog = c4.date_input("Fecha programada*", value=date(2026, 12, 15))
+                f_prog = c4.date_input("Fecha programada*", value=date.today())
                 resp_act = c5.text_input("Responsable*", value="Prevención ULS")
 
                 guardar_act = st.form_submit_button("Guardar actividad", type="primary")
 
                 if guardar_act:
-                    if not cod_act.strip() or len(desc_act.strip()) < 6 or not resp_act.strip():
+                    cod_clean = cod_act.strip().upper()
+                    if not cod_clean or len(desc_act.strip()) < 6 or not resp_act.strip():
                         st.error("Complete código, descripción (mín. 6 caracteres) y responsable.")
                         registrar_auditoria(conn, usuario_actual, rol_actual, "S3*", "ERROR_VALIDACION", "Intento de registro de actividad preventiva incompleto")
+                    elif cod_clean in act_df["codigo"].str.upper().tolist():
+                        st.error("Ya existe una actividad con ese código.")
+                        registrar_auditoria(conn, usuario_actual, rol_actual, "S3*", "CODIGO_DUPLICADO", f"Intento duplicado de actividad {cod_clean}")
                     else:
-                        try:
-                            conn.execute(
-                                """
-                                INSERT INTO actividades_preventivas (
-                                    codigo, id_unidad, periodo, actividad, fecha_programada, estado, responsable
-                                ) VALUES (?, ?, ?, ?, ?, 'Pendiente', ?)
-                                """,
-                                (
-                                    cod_act.strip(),
-                                    uid_act,
-                                    per_act,
-                                    desc_act.strip(),
-                                    f_prog.strftime("%Y-%m-%d"),
-                                    resp_act.strip(),
-                                ),
-                            )
-                            conn.commit()
-                            registrar_auditoria(
-                                conn,
-                                usuario_actual,
-                                rol_actual,
-                                "S3*",
-                                "CREAR_ACTIVIDAD_PREVENTIVA",
-                                f"Actividad {cod_act.strip()} programada en {uid_act}",
-                            )
-                            st.success(f"Actividad {cod_act.strip()} registrada.")
-                        except sqlite3.IntegrityError:
-                            st.error("Ya existe una actividad con ese código.")
+                        conn.execute(
+                            """
+                            INSERT INTO actividades_preventivas (
+                                codigo, id_unidad, periodo, actividad, fecha_programada, estado, responsable
+                            ) VALUES (?, ?, ?, ?, ?, 'Pendiente', ?)
+                            """,
+                            (
+                                cod_clean,
+                                uid_act,
+                                per_act,
+                                desc_act.strip(),
+                                f_prog.strftime("%Y-%m-%d"),
+                                resp_act.strip(),
+                            ),
+                        )
+                        conn.commit()
+                        registrar_auditoria(
+                            conn,
+                            usuario_actual,
+                            rol_actual,
+                            "S3*",
+                            "CREAR_ACTIVIDAD_PREVENTIVA",
+                            f"Actividad {cod_clean} programada en {uid_act}",
+                        )
+                        set_flash("success", f"Actividad {cod_clean} registrada.")
+                        st.rerun()
 
-    act_actual = pd.read_sql("SELECT * FROM actividades_preventivas ORDER BY id_act DESC", conn)
-    act_tabla = act_actual[["codigo", "id_unidad", "periodo", "actividad", "fecha_programada", "fecha_ejecucion", "estado", "responsable"]].copy()
+    act_tabla = act_df[["codigo", "id_unidad", "periodo", "actividad", "fecha_programada", "fecha_ejecucion", "estado", "responsable"]].copy()
     act_tabla["estado"] = act_tabla["estado"].apply(formatear_estado_badge)
     act_tabla.columns = ["Código", "Unidad", "Período", "Actividad", "Programada", "Ejecución", "Estado", "Responsable"]
     st.dataframe(act_tabla, use_container_width=True, hide_index=True)
 
     if not puede_editar:
-        boton_descarga_csv(act_actual, "⬇️ Descargar actividades preventivas (CSV)", "actividades_preventivas.csv", "dl_act_solo_lectura")
-    elif not act_actual.empty:
+        boton_descarga_csv(act_df, "⬇️ Descargar actividades preventivas (CSV)", "actividades_preventivas.csv", "dl_act_solo_lectura")
+    elif not act_df.empty:
         st.divider()
         st.subheader("Actualizar estado de actividad preventiva")
         with st.form("form_estado_act"):
             col_a1, col_a2 = st.columns(2)
-            cod_act_sel = col_a1.selectbox("Actividad", act_actual["codigo"].tolist())
+            cod_act_sel = col_a1.selectbox("Actividad", act_df["codigo"].tolist())
             nuevo_est_act = col_a2.selectbox("Nuevo estado", ["Pendiente", "Ejecutada", "Reprogramada"])
             btn_act = st.form_submit_button("Actualizar actividad", type="primary")
 
@@ -1205,7 +1247,8 @@ elif menu == "Actividades Preventivas":
                 "ACTUALIZAR_ACTIVIDAD",
                 f"{cod_act_sel} -> {nuevo_est_act}",
             )
-            st.success(f"Actividad {cod_act_sel} actualizada a '{nuevo_est_act}'.")
+            set_flash("success", f"Actividad {cod_act_sel} actualizada a '{nuevo_est_act}'.")
+            st.rerun()
 
 # ==============================================================================
 # MÓDULO 4: MEDIDAS CORRECTIVAS + VERIFICACIÓN EN TERRENO (RF02, RF04, RF05)
@@ -1234,14 +1277,17 @@ elif menu == "Medidas Correctivas":
                 c4, c5, c6 = st.columns(3)
                 criticidad = c4.selectbox("Criticidad*", ["Baja", "Media", "Alta", "Crítica"])
                 responsable = c5.text_input("Área responsable*", value="Mantención")
-                fecha_limite = c6.date_input("Fecha límite de cierre*", value=date(2026, 12, 20))
+                fecha_limite = c6.date_input("Fecha límite de cierre*", value=date.today())
 
                 enviar = st.form_submit_button("Registrar medida", type="primary")
 
                 if enviar:
+                    cod_clean = codigo.strip().upper()
                     errores = []
-                    if not codigo.strip():
+                    if not cod_clean:
                         errores.append("El código es obligatorio.")
+                    elif cod_clean in medidas_df["codigo"].str.upper().tolist():
+                        errores.append(f"Ya existe una medida con el código {cod_clean}.")
                     if len(hallazgo.strip()) < 8:
                         errores.append("El hallazgo debe tener al menos 8 caracteres.")
                     if not responsable.strip():
@@ -1253,56 +1299,54 @@ elif menu == "Medidas Correctivas":
                         registrar_auditoria(conn, usuario_actual, rol_actual, "S3*", "ERROR_VALIDACION", "; ".join(errores))
                     else:
                         alerta_flag = 1 if criticidad == "Crítica" else 0
-                        try:
+                        conn.execute(
+                            """
+                            INSERT INTO medidas_correctivas (
+                                codigo, id_unidad, periodo, hallazgo, criticidad,
+                                responsable_area, fecha_limite, estado, alerta_algedonica
+                            ) VALUES (?, ?, ?, ?, ?, ?, ?, 'Registrada', ?)
+                            """,
+                            (
+                                cod_clean,
+                                id_unidad,
+                                periodo,
+                                hallazgo.strip(),
+                                criticidad,
+                                responsable.strip(),
+                                fecha_limite.strftime("%Y-%m-%d"),
+                                alerta_flag,
+                            ),
+                        )
+                        if alerta_flag == 1:
                             conn.execute(
                                 """
-                                INSERT INTO medidas_correctivas (
-                                    codigo, id_unidad, periodo, hallazgo, criticidad,
-                                    responsable_area, fecha_limite, estado, alerta_algedonica
-                                ) VALUES (?, ?, ?, ?, ?, ?, ?, 'Registrada', ?)
+                                INSERT INTO alertas_algedonicas (
+                                    fecha_hora, id_unidad, origen_id, nivel_riesgo, descripcion, destino_s5, estado_alerta
+                                ) VALUES (?, ?, ?, 'Crítica', ?, 'Vicerrectoría / RR.HH. (S5)', 'Escalada a S5')
                                 """,
                                 (
-                                    codigo.strip(),
+                                    datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
                                     id_unidad,
-                                    periodo,
+                                    cod_clean,
                                     hallazgo.strip(),
-                                    criticidad,
-                                    responsable.strip(),
-                                    fecha_limite.strftime("%Y-%m-%d"),
-                                    alerta_flag,
                                 ),
                             )
-                            if alerta_flag == 1:
-                                conn.execute(
-                                    """
-                                    INSERT INTO alertas_algedonicas (
-                                        fecha_hora, id_unidad, origen_id, nivel_riesgo, descripcion, destino_s5
-                                    ) VALUES (?, ?, ?, 'Crítica', ?, 'Vicerrectoría / RR.HH. (S5)')
-                                    """,
-                                    (
-                                        datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
-                                        id_unidad,
-                                        codigo.strip(),
-                                        hallazgo.strip(),
-                                    ),
-                                )
-                            conn.commit()
-                            registrar_auditoria(
-                                conn,
-                                usuario_actual,
-                                rol_actual,
-                                "S3*",
-                                "CREAR_MEDIDA",
-                                f"Medida {codigo.strip()} registrada en {id_unidad} (criticidad: {criticidad})",
-                            )
-                            st.success(f"Medida {codigo.strip()} registrada correctamente.")
-                            if alerta_flag == 1:
-                                st.warning("Criticidad CRÍTICA detectada: se escaló alerta algedónica hacia S5.")
-                        except sqlite3.IntegrityError:
-                            st.error("Ya existe una medida con ese código. Ingrese un código único.")
+                        conn.commit()
+                        registrar_auditoria(
+                            conn,
+                            usuario_actual,
+                            rol_actual,
+                            "S3*",
+                            "CREAR_MEDIDA",
+                            f"Medida {cod_clean} registrada en {id_unidad} (criticidad: {criticidad})",
+                        )
+                        if alerta_flag == 1:
+                            set_flash("warning", f"Medida {cod_clean} registrada. Criticidad CRÍTICA: alerta escalada hacia S5.")
+                        else:
+                            set_flash("success", f"Medida {cod_clean} registrada correctamente.")
+                        st.rerun()
 
     st.subheader("Listado de medidas correctivas")
-    medidas_actual = pd.read_sql("SELECT * FROM medidas_correctivas ORDER BY id_medida DESC", conn)
 
     col_busq, col_est_f = st.columns([2, 1])
     with col_busq:
@@ -1310,7 +1354,7 @@ elif menu == "Medidas Correctivas":
     with col_est_f:
         filtro_est = st.selectbox("Filtrar por estado", ["Todos", "Registrada", "En gestión", "Cerrada"])
 
-    med_vista = medidas_actual.copy()
+    med_vista = medidas_df.copy()
     if filtro_texto.strip():
         q = filtro_texto.strip().lower()
         med_vista = med_vista[
@@ -1330,14 +1374,14 @@ elif menu == "Medidas Correctivas":
 
     if not puede_editar:
         boton_descarga_csv(med_vista, "⬇️ Descargar tabla de medidas correctivas (CSV)", "medidas_correctivas.csv", "dl_med_solo_lectura")
-    elif not medidas_actual.empty:
+    elif not medidas_df.empty:
         st.divider()
         col_op1, col_op2 = st.columns(2)
 
         with col_op1:
             st.subheader("Actualizar estado y cierre")
             with st.form("form_estado_medida"):
-                cod_sel = st.selectbox("Medida a actualizar", medidas_actual["codigo"].tolist())
+                cod_sel = st.selectbox("Medida a actualizar", medidas_df["codigo"].tolist())
                 nuevo_estado = st.selectbox("Nuevo estado", ["Registrada", "En gestión", "Cerrada"])
                 evidencia = st.text_input("Evidencia de cierre (obligatoria al cerrar, mín. 5 caracteres)")
                 btn_estado = st.form_submit_button("Guardar cambio de estado", type="primary")
@@ -1345,16 +1389,37 @@ elif menu == "Medidas Correctivas":
             if btn_estado:
                 if nuevo_estado == "Cerrada" and len(evidencia.strip()) < 5:
                     st.error("Para pasar a 'Cerrada' debe ingresar una evidencia válida (mínimo 5 caracteres).")
+                    registrar_auditoria(conn, usuario_actual, rol_actual, "S3*", "CIERRE_BLOQUEADO", f"Intento de cerrar {cod_sel} sin evidencia válida")
                 else:
                     fecha_c = date.today().strftime("%Y-%m-%d") if nuevo_estado == "Cerrada" else None
-                    conn.execute(
-                        """
-                        UPDATE medidas_correctivas
-                        SET estado = ?, evidencia_cierre = ?, fecha_cierre = ?
-                        WHERE codigo = ?
-                        """,
-                        (nuevo_estado, evidencia.strip() if evidencia.strip() else None, fecha_c, cod_sel),
-                    )
+                    ev_limpia = evidencia.strip() if evidencia.strip() else None
+                    estado_ver_reset = "Pendiente verificación" if nuevo_estado != "Cerrada" else None
+
+                    if estado_ver_reset:
+                        conn.execute(
+                            """
+                            UPDATE medidas_correctivas
+                            SET estado = ?, evidencia_cierre = ?, fecha_cierre = ?, estado_verificacion = ?
+                            WHERE codigo = ?
+                            """,
+                            (nuevo_estado, ev_limpia, fecha_c, estado_ver_reset, cod_sel),
+                        )
+                    else:
+                        conn.execute(
+                            """
+                            UPDATE medidas_correctivas
+                            SET estado = ?, evidencia_cierre = ?, fecha_cierre = ?
+                            WHERE codigo = ?
+                            """,
+                            (nuevo_estado, ev_limpia, fecha_c, cod_sel),
+                        )
+
+                    if nuevo_estado != "Cerrada":
+                        conn.execute(
+                            "UPDATE alertas_algedonicas SET estado_alerta = 'Escalada a S5' WHERE origen_id = ?",
+                            (cod_sel,),
+                        )
+
                     conn.commit()
                     registrar_auditoria(
                         conn,
@@ -1364,11 +1429,12 @@ elif menu == "Medidas Correctivas":
                         "ACTUALIZAR_ESTADO_MEDIDA",
                         f"{cod_sel} -> {nuevo_estado}",
                     )
-                    st.success(f"Estado de {cod_sel} actualizado a '{nuevo_estado}'.")
+                    set_flash("success", f"Estado de {cod_sel} actualizado a '{nuevo_estado}'.")
+                    st.rerun()
 
         with col_op2:
             st.subheader("Verificación en terreno (RF04)")
-            cerradas_df = medidas_actual[medidas_actual["estado"] == "Cerrada"]
+            cerradas_df = medidas_df[medidas_df["estado"] == "Cerrada"]
             if not cerradas_df.empty:
                 with st.form("form_verificacion_terreno"):
                     cod_ver = st.selectbox("Medida cerrada a verificar", cerradas_df["codigo"].tolist())
@@ -1379,6 +1445,7 @@ elif menu == "Medidas Correctivas":
                 if btn_ver:
                     if len(obs_ver.strip()) < 4:
                         st.error("Ingrese una observación de terreno (mínimo 4 caracteres).")
+                        registrar_auditoria(conn, usuario_actual, rol_actual, "S3*", "ERROR_VALIDACION", f"Observación insuficiente en verificación de {cod_ver}")
                     else:
                         fecha_v = date.today().strftime("%Y-%m-%d")
                         if res_ver == "No conforme":
@@ -1390,7 +1457,12 @@ elif menu == "Medidas Correctivas":
                                 """,
                                 (res_ver, obs_ver.strip(), fecha_v, cod_ver),
                             )
-                            st.warning(f"Verificación NO CONFORME en {cod_ver}: medida devuelta a 'En gestión'.")
+                            conn.execute(
+                                "UPDATE alertas_algedonicas SET estado_alerta = 'Escalada a S5' WHERE origen_id = ?",
+                                (cod_ver,),
+                            )
+                            flash_tipo = "warning"
+                            flash_txt = f"Verificación NO CONFORME en {cod_ver}: medida devuelta a 'En gestión'."
                         else:
                             conn.execute(
                                 """
@@ -1400,7 +1472,13 @@ elif menu == "Medidas Correctivas":
                                 """,
                                 (res_ver, obs_ver.strip(), fecha_v, cod_ver),
                             )
-                            st.success(f"Verificación CONFORME registrada para {cod_ver}.")
+                            conn.execute(
+                                "UPDATE alertas_algedonicas SET estado_alerta = 'Cerrada / Verificada' WHERE origen_id = ?",
+                                (cod_ver,),
+                            )
+                            flash_tipo = "success"
+                            flash_txt = f"Verificación CONFORME registrada para {cod_ver}."
+
                         conn.commit()
                         registrar_auditoria(
                             conn,
@@ -1410,6 +1488,8 @@ elif menu == "Medidas Correctivas":
                             "VERIFICACION_TERRENO",
                             f"{cod_ver}: {res_ver} ({obs_ver.strip()})",
                         )
+                        set_flash(flash_tipo, flash_txt)
+                        st.rerun()
             else:
                 st.info("Aún no hay medidas en estado 'Cerrada' para verificar en terreno.")
 
@@ -1450,56 +1530,60 @@ elif menu == "Capacitaciones":
                 guardar_cap = st.form_submit_button("Guardar capacitación", type="primary")
 
                 if guardar_cap:
-                    if not cod_cap.strip() or not tema.strip():
+                    cod_c_clean = cod_cap.strip().upper()
+                    if not cod_c_clean or not tema.strip():
                         st.error("Debe completar código y tema.")
+                    elif cod_c_clean in cap_df["codigo"].str.upper().tolist():
+                        st.error("Ese código de capacitación ya existe.")
+                        registrar_auditoria(conn, usuario_actual, rol_actual, "S3*", "CODIGO_DUPLICADO", f"Capacitación duplicada {cod_c_clean}")
                     elif ejecutadas > programadas:
                         st.error("Las actividades ejecutadas no pueden superar las programadas.")
+                        registrar_auditoria(conn, usuario_actual, rol_actual, "S3*", "ERROR_VALIDACION", f"{cod_c_clean}: ejecutadas > programadas")
                     elif asistentes > convocados:
                         st.error("Los asistentes no pueden superar los convocados.")
+                        registrar_auditoria(conn, usuario_actual, rol_actual, "S3*", "ERROR_VALIDACION", f"{cod_c_clean}: asistentes > convocados")
                     elif aprobados > evaluados or evaluados > asistentes:
                         st.error("Revise la coherencia entre asistentes, evaluados y aprobados.")
+                        registrar_auditoria(conn, usuario_actual, rol_actual, "S3*", "ERROR_VALIDACION", f"{cod_c_clean}: incoherencia asistentes/evaluados/aprobados")
                     else:
-                        try:
-                            conn.execute(
-                                """
-                                INSERT INTO capacitaciones (
-                                    codigo, id_unidad, periodo, tema, programadas, ejecutadas,
-                                    convocados, asistentes, evaluados, aprobados
-                                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                                """,
-                                (
-                                    cod_cap.strip(),
-                                    uid_cap,
-                                    per_cap,
-                                    tema.strip(),
-                                    programadas,
-                                    ejecutadas,
-                                    convocados,
-                                    asistentes,
-                                    evaluados,
-                                    aprobados,
-                                ),
-                            )
-                            conn.commit()
-                            registrar_auditoria(
-                                conn,
-                                usuario_actual,
-                                rol_actual,
-                                "S3*",
-                                "REGISTRAR_CAPACITACION",
-                                f"{cod_cap.strip()} registrada en {uid_cap} ({aprobados}/{evaluados} aprobados)",
-                            )
-                            st.success("Capacitación y evaluación registradas.")
-                        except sqlite3.IntegrityError:
-                            st.error("Ese código de capacitación ya existe.")
+                        conn.execute(
+                            """
+                            INSERT INTO capacitaciones (
+                                codigo, id_unidad, periodo, tema, programadas, ejecutadas,
+                                convocados, asistentes, evaluados, aprobados
+                            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                            """,
+                            (
+                                cod_c_clean,
+                                uid_cap,
+                                per_cap,
+                                tema.strip(),
+                                programadas,
+                                ejecutadas,
+                                convocados,
+                                asistentes,
+                                evaluados,
+                                aprobados,
+                            ),
+                        )
+                        conn.commit()
+                        registrar_auditoria(
+                            conn,
+                            usuario_actual,
+                            rol_actual,
+                            "S3*",
+                            "REGISTRAR_CAPACITACION",
+                            f"{cod_c_clean} registrada en {uid_cap} ({aprobados}/{evaluados} aprobados)",
+                        )
+                        set_flash("success", "Capacitación y evaluación registradas.")
+                        st.rerun()
 
-    cap_actual = pd.read_sql("SELECT * FROM capacitaciones ORDER BY id_cap DESC", conn)
-    cap_tabla = cap_actual[["codigo", "id_unidad", "periodo", "tema", "programadas", "ejecutadas", "convocados", "asistentes", "evaluados", "aprobados"]].copy()
+    cap_tabla = cap_df[["codigo", "id_unidad", "periodo", "tema", "programadas", "ejecutadas", "convocados", "asistentes", "evaluados", "aprobados"]].copy()
     cap_tabla.columns = ["Código", "Unidad", "Período", "Tema", "Program.", "Ejecut.", "Convoc.", "Asist.", "Eval.", "Aprob."]
     st.dataframe(cap_tabla, use_container_width=True, hide_index=True)
 
     if not puede_editar:
-        boton_descarga_csv(cap_actual, "⬇️ Descargar tabla de capacitaciones (CSV)", "capacitaciones.csv", "dl_cap_solo_lectura")
+        boton_descarga_csv(cap_df, "⬇️ Descargar tabla de capacitaciones (CSV)", "capacitaciones.csv", "dl_cap_solo_lectura")
 
 # ==============================================================================
 # MÓDULO 6: AUDITORÍA Y TRAZABILIDAD (S3* / RNF07 / RNF08)
@@ -1520,11 +1604,11 @@ elif menu == "Auditoría y Trazabilidad":
     c_info1.info("🔒 **Privacidad y Anonimización:** Se utilizan códigos institucionales y cifras consolidadas sin RUT ni datos sensibles.")
     c_info2.info("🧾 **Trazabilidad S3*:** Cada inicio de sesión, intento inválido, registro, verificación o cambio de estado queda auditado.")
 
-    if puede_editar:
+    if puede_reiniciar_demo:
         if st.button("🔄 Restaurar datos de demostración originales"):
             poblar_datos_demo(conn, forzar_reinicio=True)
-            st.success("Datos de demostración restaurados correctamente.")
-            audit_df = pd.read_sql("SELECT * FROM log_auditoria ORDER BY id_log DESC", conn)
+            set_flash("success", "Datos de demostración restaurados correctamente.")
+            st.rerun()
 
     audit_show = audit_df[["fecha_hora", "usuario", "rol", "subsistema", "accion", "detalle"]].copy()
     audit_show.columns = ["Fecha y Hora", "Usuario", "Rol", "Subsistema", "Acción", "Detalle"]
@@ -1534,4 +1618,3 @@ elif menu == "Auditoría y Trazabilidad":
         boton_descarga_csv(audit_df, "⬇️ Descargar bitácora de auditoría (CSV)", "log_auditoria.csv", "dl_aud_solo_lectura")
 
 conn.close()
-
